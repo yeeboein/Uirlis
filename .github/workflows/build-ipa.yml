@@ -1,0 +1,61 @@
+name: Build unsigned IPA
+
+# IPAs can only be built on macOS with Xcode. This runs on GitHub's macOS runners
+# and uploads an UNSIGNED Uirlis.ipa; sign/install it with SideStore, AltStore or Sideloadly.
+# NOTE: this workflow has not been run yet — expect to tweak it on first run.
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+jobs:
+  ipa:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+
+      - name: Install JS deps
+        run: npm install
+
+      - name: Generate app icons from the SVG
+        run: npx tauri icon src-tauri/icons/icon.svg
+
+      - name: Generate the Xcode project
+        run: npx tauri ios init
+
+      - name: Build for device without code signing
+        run: |
+          set -e
+          cd src-tauri/gen/apple
+          xcodebuild \
+            -project uirlis.xcodeproj \
+            -scheme uirlis_iOS \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Package IPA
+        run: |
+          set -e
+          APP=$(find src-tauri/gen/apple/build -name "*.app" -path "*Release-iphoneos*" | head -n1)
+          echo "Found app: $APP"
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          zip -qr Uirlis.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Uirlis-unsigned-ipa
+          path: Uirlis.ipa
