@@ -35,7 +35,6 @@ IMPL['TV remote'] = (v) => {
   const vol = h('<div class="rgrid" style="grid-template-columns:1fr 1fr"></div>'); vol.append(rb(ic('vol', 22), 'Volume up', 'VolumeUp'), rb(ic('minus', 22), 'Volume down', 'VolumeDown'));
   v.append(ip, top, dp, mid, vol, h(`<div style="margin-top:14px">${warnNote('Controls Roku TVs and players on your Wi-Fi. Turn on "Control by mobile apps" in the Roku network settings. Other TV brands will come later.')}</div>`)); if (!hasNative()) needApp(v);
 };
-['Media remote', 'Volume remote'].forEach((n) => (IMPL[n] = IMPL['TV remote']));
 
 /* HTTP buttons: tap to fire a webhook or local device URL */
 IMPL['Webhook buttons'] = (v) => {
@@ -60,4 +59,4 @@ IMPL['Home Assistant panel'] = (v) => {
 };
 
 /* Tools that are interface previews until native hardware access exists */
-const DEMO = new Set(['NFC reader', 'Tag scanner', 'NDEF viewer', 'Tag type identifier', 'Ultralight reader', 'ISO 15693 reader', 'FeliCa reader', 'Pet chip reader', 'Library tag reader', 'Device radar', 'BLE scanner', 'Fox hunt', 'Tracker detector', 'iBeacon scanner', 'RSSI graph', 'Proximity alarm', 'Signal heatmap', 'Trackpad', 'Remote mouse', 'Remote keyboard', 'Presentation clicker', 'Connect module', 'ESP32 BLE bridge', 'Flipper Zero companion', 'Sub-GHz via module', 'Infrared via module', 'Wi-Fi scan via module', 'GPIO panel', 'Pairing manager', 'USB-C serial', 'Cast to TV', 'Shortcuts actions']);
+const DEMO = new Set(['NFC reader', 'Tag scanner', 'Tag type identifier', 'Ultralight reader', 'ISO 15693 reader', 'FeliCa reader', 'Pet chip reader', 'Library tag reader', 'Device radar', 'BLE scanner', 'Fox hunt', 'Tracker detector', 'iBeacon scanner', 'RSSI graph', 'Proximity alarm', 'Signal heatmap', 'Connect module', 'ESP32 BLE bridge', 'Flipper Zero companion', 'Sub-GHz via module', 'Infrared via module', 'Wi-Fi scan via module', 'GPIO panel', 'Pairing manager', 'USB-C serial', 'Shortcuts actions']);

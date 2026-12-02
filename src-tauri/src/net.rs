@@ -171,6 +171,71 @@ pub fn http_request(method: &str, url: &str, headers: Vec<(String, String)>, bod
     Ok(HttpResp { status, body: String::from_utf8_lossy(&body_b).to_string() })
 }
 
+
+/// Reads whatever a service says when you connect (SSH, FTP, SMTP ...), nudging silent ones.
+pub fn banner_grab(host: &str, port: u16, ms: u64) -> Result<String, String> {
+    let mut s = connect(host, port, ms).ok_or("Could not connect")?;
+    s.set_read_timeout(Some(Duration::from_millis(ms))).ok();
+    s.set_write_timeout(Some(Duration::from_millis(ms))).ok();
+    let mut buf = [0u8; 1024];
+    let mut n = s.read(&mut buf).unwrap_or(0);
+    if n == 0 {
+        let probe = if matches!(port, 80 | 8080 | 8000 | 8123 | 3000) { format!("HEAD / HTTP/1.0\r\nHost: {}\r\n\r\n", host) } else { "\r\n".to_string() };
+        let _ = s.write_all(probe.as_bytes());
+        n = s.read(&mut buf).unwrap_or(0);
+    }
+    if n == 0 {
+        return Ok("Connected, but the service sent no banner".into());
+    }
+    Ok(String::from_utf8_lossy(&buf[..n]).replace('\r', ""))
+}
+
+fn rcon_pkt(id: i32, ty: i32, body: &str) -> Vec<u8> {
+    let b = body.as_bytes();
+    let mut v = Vec::with_capacity(14 + b.len());
+    v.extend_from_slice(&((10 + b.len()) as i32).to_le_bytes());
+    v.extend_from_slice(&id.to_le_bytes());
+    v.extend_from_slice(&ty.to_le_bytes());
+    v.extend_from_slice(b);
+    v.extend_from_slice(&[0, 0]);
+    v
+}
+
+fn rcon_read(s: &mut TcpStream) -> Result<(i32, i32, String), String> {
+    let mut l = [0u8; 4];
+    s.read_exact(&mut l).map_err(|e| format!("RCON read failed: {e}"))?;
+    let len = i32::from_le_bytes(l);
+    if !(10..=8192).contains(&len) {
+        return Err("Bad RCON packet".into());
+    }
+    let len = len as usize;
+    let mut b = vec![0u8; len];
+    s.read_exact(&mut b).map_err(|e| format!("RCON read failed: {e}"))?;
+    let id = i32::from_le_bytes([b[0], b[1], b[2], b[3]]);
+    let ty = i32::from_le_bytes([b[4], b[5], b[6], b[7]]);
+    Ok((id, ty, String::from_utf8_lossy(&b[8..len - 2]).to_string()))
+}
+
+/// Source RCON protocol (Minecraft, Valheim mods, Source games). Authenticates, runs one command, returns its output.
+pub fn rcon(host: &str, port: u16, password: &str, command: &str, ms: u64) -> Result<String, String> {
+    let mut s = connect(host, port, ms.min(10000)).ok_or("Could not connect. Is RCON enabled and the port open?")?;
+    s.set_read_timeout(Some(Duration::from_millis(ms))).ok();
+    s.set_write_timeout(Some(Duration::from_millis(ms))).ok();
+    s.write_all(&rcon_pkt(1, 3, password)).map_err(|e| e.to_string())?;
+    loop {
+        let (id, ty, _) = rcon_read(&mut s)?;
+        if ty == 2 {
+            if id == -1 {
+                return Err("RCON password rejected".into());
+            }
+            break;
+        }
+    }
+    s.write_all(&rcon_pkt(2, 2, command)).map_err(|e| e.to_string())?;
+    let (_, _, body) = rcon_read(&mut s)?;
+    Ok(body)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -207,5 +272,49 @@ mod tests {
         let port = l.local_addr().unwrap().port();
         let open = port_scan("127.0.0.1", vec![port, 1], 500);
         assert!(open.contains(&port));
+    }
+
+    #[test]
+    fn rcon_roundtrip() {
+        use std::net::TcpListener;
+        let l = TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = l.local_addr().unwrap().port();
+        thread::spawn(move || {
+            let (mut c, _) = l.accept().unwrap();
+            let (id, ty, body) = rcon_read(&mut c).unwrap();
+            assert_eq!(ty, 3);
+            let ok = body == "secret";
+            c.write_all(&rcon_pkt(0, 0, "")).unwrap();
+            c.write_all(&rcon_pkt(if ok { id } else { -1 }, 2, "")).unwrap();
+            if ok {
+                let (id2, ty2, cmd) = rcon_read(&mut c).unwrap();
+                assert_eq!(ty2, 2);
+                c.write_all(&rcon_pkt(id2, 0, &format!("ran: {cmd}"))).unwrap();
+            }
+        });
+        assert_eq!(rcon("127.0.0.1", port, "secret", "list", 3000).unwrap(), "ran: list");
+    }
+    #[test]
+    fn rcon_rejects_bad_password() {
+        use std::net::TcpListener;
+        let l = TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = l.local_addr().unwrap().port();
+        thread::spawn(move || {
+            let (mut c, _) = l.accept().unwrap();
+            let _ = rcon_read(&mut c).unwrap();
+            c.write_all(&rcon_pkt(-1, 2, "")).unwrap();
+        });
+        assert!(rcon("127.0.0.1", port, "wrong", "list", 3000).is_err());
+    }
+    #[test]
+    fn banner_reads_greeting() {
+        use std::net::TcpListener;
+        let l = TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = l.local_addr().unwrap().port();
+        thread::spawn(move || {
+            let (mut c, _) = l.accept().unwrap();
+            c.write_all(b"SSH-2.0-TestServer\r\n").unwrap();
+        });
+        assert!(banner_grab("127.0.0.1", port, 2000).unwrap().contains("SSH-2.0-TestServer"));
     }
 }

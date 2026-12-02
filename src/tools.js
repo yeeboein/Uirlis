@@ -38,19 +38,19 @@ const I_ = (id, l, d = '', p) => ({ id, l, d, p });
 const Nn = (id, l, d = '') => ({ id, l, t: 'number', d });
 const Sl = (id, l, o) => ({ id, l, t: 'select', o });
 const Rg = (id, l, min, max, d) => ({ id, l, t: 'range', min, max, d });
-const Fl = (id, l, accept) => ({ id, l, t: 'file', accept });
+const Fl = (id, l, accept, m) => ({ id, l, t: 'file', accept, m });
 const Dt = (id, l, d = '') => ({ id, l, t: 'date', d });
 function form(names, fields, fn, opt = {}) {
   const f0 = (v, name) => {
     const els = {}, out = h(`<div class="${opt.html ? 'card glass' : 'pre glass'}" style="margin-top:14px"></div>`); let seq = 0;
-    const g = (id) => { const e = els[id]; return e.type === 'file' ? e.files[0] : e.type === 'number' || e.type === 'range' ? N_(e.value) : e.value; };
+    const g = (id) => { const e = els[id]; return e.type === 'file' ? (e.multiple ? [...e.files] : e.files[0]) : e.type === 'number' || e.type === 'range' ? N_(e.value) : e.value; };
     const run = async () => { const my = ++seq; try { const r = await fn(g, out, name); if (my !== seq) return; if (typeof r === 'string') out.textContent = r; else if (r && r.html != null) out.innerHTML = r.html; } catch (e) { out.textContent = 'Error: ' + e.message; } };
     fields.forEach((f) => {
       let el;
       if (f.t === 'area') el = h(`<textarea rows="${f.rows || 4}" placeholder="${esc(f.p || f.l || '')}"></textarea>`);
       else if (f.t === 'select') el = h(`<select>${f.o.map((o) => `<option>${esc(o)}</option>`).join('')}</select>`);
       else if (f.t === 'range') el = h(`<input type="range" min="${f.min}" max="${f.max}" value="${f.d}">`);
-      else if (f.t === 'file') el = h(`<input type="file" ${f.accept ? `accept="${f.accept}"` : ''}>`);
+      else if (f.t === 'file') el = h(`<input type="file" ${f.m ? 'multiple' : ''} ${f.accept ? `accept="${f.accept}"` : ''}>`);
       else el = h(`<input type="${f.t || 'text'}" ${f.t === 'number' ? 'step="any" inputmode="decimal"' : ''} placeholder="${esc(f.p || f.l || '')}" autocapitalize="off" autocorrect="off">`);
       if (f.d !== undefined && f.d !== '' && !['range', 'file'].includes(f.t)) el.value = f.d;
       els[f.id] = el;

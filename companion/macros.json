@@ -1,0 +1,4 @@
+[
+  { "name": "Lock screen (Windows)", "command": "rundll32.exe user32.dll,LockWorkStation" },
+  { "name": "Say hello", "command": "echo Hello from Uirlis" }
+]
