@@ -4,7 +4,7 @@
     <radialGradient id="b" cx=".25" cy=".15" r="1"><stop offset="0" stop-color="#2a1260"/><stop offset="1" stop-color="#07050f"/></radialGradient>
   </defs>
   <rect width="1024" height="1024" fill="url(#b)"/>
-  <g transform="translate(212 118) scale(1.05)" fill="url(#g)">
+  <g transform="translate(307.5 131) scale(.95)" fill="url(#g)">
     <path d="M238 376H372V618A72 72 0 0 0 516 618V376H649V600A205.5 195 0 0 1 238 600Z" transform="translate(-228 0)"/>
     <path fill-rule="evenodd" transform="translate(-228 0)" d="M391 17V128Q391 143 406 143H481Q496 143 496 128V17A125 125 0 0 1 503 240V621A59 59 0 0 1 385 621V240A125 125 0 0 1 391 17ZM443 593a28 28 0 1 0 .01 0Z"/>
   </g>
