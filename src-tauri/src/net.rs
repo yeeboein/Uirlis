@@ -236,6 +236,45 @@ pub fn rcon(host: &str, port: u16, password: &str, command: &str, ms: u64) -> Re
     Ok(body)
 }
 
+
+/// Sends bytes over TCP to a host you choose and returns whatever comes back (netcat-style).
+pub fn tcp_send(host: &str, port: u16, data: Vec<u8>, wait_ms: u64) -> Result<Vec<u8>, String> {
+    let mut s = connect(host, port, wait_ms.min(10000)).ok_or("Could not connect")?;
+    s.set_read_timeout(Some(Duration::from_millis(wait_ms))).ok();
+    s.set_write_timeout(Some(Duration::from_millis(wait_ms))).ok();
+    if !data.is_empty() {
+        s.write_all(&data).map_err(|e| format!("Send failed: {e}"))?;
+    }
+    let mut out = Vec::new();
+    let mut buf = [0u8; 4096];
+    loop {
+        match s.read(&mut buf) {
+            Ok(0) => break,
+            Ok(n) => {
+                out.extend_from_slice(&buf[..n]);
+                if out.len() > 65536 {
+                    break;
+                }
+            }
+            Err(_) => break,
+        }
+    }
+    Ok(out)
+}
+
+/// Sends one UDP datagram and waits briefly for a reply.
+pub fn udp_send(host: &str, port: u16, data: Vec<u8>, wait_ms: u64) -> Result<Vec<u8>, String> {
+    let addr = (host, port).to_socket_addrs().map_err(|e| format!("Could not resolve host: {e}"))?.next().ok_or("Could not resolve host")?;
+    let s = UdpSocket::bind("0.0.0.0:0").map_err(|e| e.to_string())?;
+    s.set_read_timeout(Some(Duration::from_millis(wait_ms))).ok();
+    s.send_to(&data, addr).map_err(|e| format!("Send failed: {e}"))?;
+    let mut buf = [0u8; 8192];
+    match s.recv_from(&mut buf) {
+        Ok((n, _)) => Ok(buf[..n].to_vec()),
+        Err(_) => Ok(Vec::new()),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -316,5 +355,30 @@ mod tests {
             c.write_all(b"SSH-2.0-TestServer\r\n").unwrap();
         });
         assert!(banner_grab("127.0.0.1", port, 2000).unwrap().contains("SSH-2.0-TestServer"));
+    }
+
+    #[test]
+    fn tcp_send_echo() {
+        use std::net::TcpListener;
+        let l = TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = l.local_addr().unwrap().port();
+        thread::spawn(move || {
+            let (mut c, _) = l.accept().unwrap();
+            let mut b = [0u8; 64];
+            let n = c.read(&mut b).unwrap();
+            c.write_all(&b[..n]).unwrap();
+        });
+        assert_eq!(tcp_send("127.0.0.1", port, b"ping\r\n".to_vec(), 1500).unwrap(), b"ping\r\n");
+    }
+    #[test]
+    fn udp_send_echo() {
+        let srv = UdpSocket::bind("127.0.0.1:0").unwrap();
+        let port = srv.local_addr().unwrap().port();
+        thread::spawn(move || {
+            let mut b = [0u8; 64];
+            let (n, from) = srv.recv_from(&mut b).unwrap();
+            srv.send_to(&b[..n], from).unwrap();
+        });
+        assert_eq!(udp_send("127.0.0.1", port, vec![1, 2, 3], 1500).unwrap(), vec![1, 2, 3]);
     }
 }

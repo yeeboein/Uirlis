@@ -7,24 +7,24 @@ const warnNote = (t) => `<div class="warn">${ic('warn', 16)}<span>${t}</span></d
 /* ---------- catalog ---------- */
 const TOOLS = {
   'Everyday': ['check', ['Notes','To-do','Reminders','Habit tracker','Journal','Countdowns','Shopping list','Checklists','Bookmarks','Read-later','Expense tracker','Budget','Bill split','Tip calculator','Loan calculator','Subscription tracker','Pomodoro','Timer','Stopwatch','World clock','Alarm','Date difference','Age calculator','Weather','Moon phase','Water tracker','Sleep log','Mood log','Birthdays','Wishlist','Goal tracker','Daily planner']],
-  'Calculators': ['calc', ['Calculator','Scientific calc','Programmer calc','Unit converter','Currency','Percentage','Fraction','BMI','Calorie','Fuel cost','Roman numerals','Base converter','Random number','Dice','Coin flip','Wheel spinner','Matrix','Statistics','Prime checker','GCD / LCM']],
-  'Text': ['text', ['Case converter','Word count','Find and replace','Lorem ipsum','Slugify','Text diff','Sort lines','Dedupe lines','Reverse text','Clean whitespace','Markdown preview','Text to speech','Speech to text','Morse code','Fancy fonts','ASCII art','Snippet expander','Reading time','Anagram solver']],
+  'Calculators': ['calc', ['Calculator','Scientific calc','Programmer calc','Unit converter','Currency','Percentage','Fraction','BMI','Calorie','Fuel cost','Roman numerals','Base converter','Random number','Matrix','Statistics','Prime checker','GCD / LCM']],
+  'Text': ['text', ['Case converter','Word count','Find and replace','Lorem ipsum','Slugify','Text diff','Sort lines','Dedupe lines','Reverse text','Clean whitespace','Markdown preview','Text to speech','Speech to text','Morse code','Snippet expander','Reading time','Anagram solver']],
   'Dev': ['code', ['JSON formatter','YAML to JSON','CSV viewer','SQL formatter','Regex tester','Base64','URL encode','JWT decoder','Hash generator','UUID generator','Password generator','Timestamp converter','Cron helper','Colour converter','Gradient maker','Diff checker','HTTP client','WebSocket tester','DNS lookup','Ping','Whois','IP info','Subnet calculator','Chmod calculator','Unicode inspector','Minifier','SSH client','SFTP browser','Git cheatsheet','Shell cheatsheet']],
   'Files': ['folder', ['File browser','Zip / unzip','File info','Hash a file','Batch rename','Image to PDF','PDF merge','PDF split','PDF compress','PDF viewer','PDF sign','Doc scanner','WebDAV client','FTP client','SMB browser','Wi-Fi file share','Secure vault','Duplicate finder','Storage analyser']],
-  'Media': ['media', ['Image resize','Image convert','Image compress','Crop / rotate','EXIF viewer','EXIF stripper','Colour picker','Palette extractor','Meme maker','Collage maker','Annotate','Watermark','Background remover','Video trimmer','Video to GIF','Audio trimmer','Audio converter','Voice recorder','Soundboard','Metronome','Tuner','Podcast player','Radio streams','QR scanner','QR generator','Barcode scanner']],
+  'Media': ['media', ['Image resize','Image convert','Image compress','Crop / rotate','EXIF viewer','EXIF stripper','Colour picker','Palette extractor','Meme maker','Collage maker','Annotate','Watermark','Background remover','Video trimmer','Video to GIF','Audio trimmer','Audio converter','Voice recorder','Metronome','Tuner','Podcast player','Radio streams','QR scanner','QR generator','Barcode scanner']],
   'Security': ['shield', ['Password vault','TOTP authenticator','Passphrase generator','Password strength','Breach check','Secure notes','Encrypt / decrypt file','PGP tools','Hash verifier','Link unshortener','Phishing link checker','Wi-Fi password QR','Panic wipe','Decoy vault','Biometric lock']],
   'Sensors': ['sensor', ['Compass','Level','Magnifier','Flashlight','Barometer','Altimeter','Accelerometer logger','Gyroscope logger','Metal detector','Sound level meter','Light meter','Screen test','Touch test','Haptic tester','Camera test','Microphone test','GPS coordinates','Speedometer','Trip logger','Step counter']],
   'Travel': ['travel', ['Packing list','Phrasebook','Translator','Time zones','Plug types','Emergency numbers','Distance calculator','Language flashcards','Periodic table','Knot guide','First-aid notes','Cooking conversions','Recipe box','Brew timers']],
-  'Productivity': ['chart', ['Kanban board','Eisenhower matrix','Time tracker','Meeting notes','Mind map','Outliner','Flashcards','Whiteboard','Sketchpad','Signature maker','Decision wheel','Pros / cons','OKR tracker','Study planner','GPA calculator','Book log','Workout log','Interval timer','Breathing exercises','Meditation timer','Gratitude log']],
+  'Productivity': ['chart', ['Kanban board','Eisenhower matrix','Time tracker','Meeting notes','Mind map','Outliner','Flashcards','Whiteboard','Sketchpad','Signature maker','Pros / cons','OKR tracker','Study planner','GPA calculator','Book log','Workout log','Interval timer','Breathing exercises','Meditation timer','Gratitude log']],
   'Automation': ['bolt', ['Shortcuts actions','Macro chains','Scheduled reminders','NFC-triggered flows','Widgets','Share-sheet inbox','URL scheme triggers','Webhooks','Recipes']],
 };
 const LAB = {
-  'NFC': ['nfc', ['NFC reader','Tag scanner','NDEF viewer','NDEF builder','Write text','Write URL','Write Wi-Fi','Write vCard','Write phone number','Write SMS','Write email','Write location','Write calendar event','Write app link','Write social profile','Write Bluetooth pairing','Write chat link','Write payment link','Tag cloner (NDEF)','Tag formatter','Tag eraser','Tag lock (read-only)','NTAG password protect','NTAG memory dump','NTAG counter','Originality signature check','Ultralight reader','ISO 15693 reader','FeliCa reader','APDU console','Tag type identifier','Tag capacity check','Tag speed test','Tag health test','Scan history','Saved tags','Tag templates','Batch writer','Tag diff','Tag inventory','Tag labels','Tap automation','Wi-Fi share card','Contact card','Pet chip reader','Library tag reader','Check-in tags','Tag scavenger hunt','Geocache tags','Business card designer','Tag QR twin']],
+  'NFC': ['nfc', ['NFC reader','Copy tag','Paste tag','Tag scanner','NDEF viewer','NDEF builder','Write text','Write URL','Write Wi-Fi','Write vCard','Write phone number','Write SMS','Write email','Write location','Write calendar event','Write app link','Write social profile','Write Bluetooth pairing','Write chat link','Write payment link','Tag cloner (NDEF)','Tag formatter','Tag eraser','Tag lock (read-only)','NTAG password protect','NTAG memory dump','NTAG counter','Originality signature check','Ultralight reader','ISO 15693 reader','FeliCa reader','APDU console','Tag type identifier','Tag capacity check','Tag speed test','Tag health test','Scan history','Saved tags','Tag templates','Batch writer','Tag diff','Tag inventory','Tag labels','Tap automation','Wi-Fi share card','Contact card','Pet chip reader','Library tag reader','Check-in tags','Tag scavenger hunt','Geocache tags','Business card designer','Tag QR twin']],
   'Bluetooth': ['bluetooth', ['Device radar','BLE scanner','RSSI graph','Fox hunt','Proximity alarm','Tracker detector','iBeacon scanner','iBeacon broadcaster','Eddystone viewer','Advertisement decoder','GATT explorer','Characteristic read / write','Service UUID lookup','Company ID lookup','BLE serial terminal','Battery level reader','Heart-rate viewer','Device history','Signal heatmap','BLE logger']],
-  'Remote': ['remote', ['TV remote','Trackpad','Remote mouse','Remote keyboard','Presentation clicker','Media remote','Volume remote','Cast to TV','Wake-on-LAN','SSH terminal','VNC viewer','RDP viewer','Home Assistant panel','MQTT dashboard','Webhook buttons','HTTP button board','Shortcuts runner','Camera shutter remote','Minecraft RCON console','Linux box macros','Serial over BLE','ESP32 control panel','Smart plug control','Light control (local)']],
-  'Network': ['radar', ['LAN scanner','Port scanner','Service banner grabber','Bonjour browser','SSDP / UPnP finder','Ping sweep','Traceroute','DNS lookup','Reverse DNS','Whois','TLS inspector','HTTP header viewer','Wi-Fi info','Router finder','Latency monitor','Speed test','Bandwidth meter','Public IP','ASN lookup','Subnet calculator','MAC vendor lookup','Captive portal checker','Network map','MTU test','IPv6 checker','DNS leak test']],
+  'Remote': ['remote', ['TV remote','Trackpad','Remote mouse','Remote keyboard','Presentation clicker','Media remote','Volume remote','Wake-on-LAN','SSH terminal','VNC viewer','RDP viewer','Home Assistant panel','MQTT dashboard','Webhook buttons','HTTP button board','Shortcuts runner','Camera shutter remote','Minecraft RCON console','Linux box macros','Serial over BLE','ESP32 control panel','Smart plug control','Light control (local)']],
+  'Network': ['radar', ['LAN scanner','Port scanner','Netcat','Service banner grabber','Bonjour browser','SSDP / UPnP finder','Ping sweep','Traceroute','DNS lookup','Reverse DNS','Whois','TLS inspector','HTTP header viewer','Wi-Fi info','Router finder','Latency monitor','Speed test','Bandwidth meter','Public IP','ASN lookup','Subnet calculator','MAC vendor lookup','Captive portal checker','Network map','MTU test','IPv6 checker','DNS leak test','CVE lookup']],
   'Crypto & CTF': ['hash', ['Hash generator','Hash identifier','HMAC','Base converter','Base64','Base32','Hex viewer','Magic bytes identifier','File entropy','Strings extractor','Cipher lab','Caesar / ROT','XOR tool','Morse code','Binary text','URL encode','HTML entities','JWT decoder','Steganography hide','Steganography extract','EXIF viewer','QR decoder','Password strength','Passphrase generator','One-time pad','AES text encrypt','RSA keygen','Checksum verifier','UUID analyser','Timestamp decoder','Regex tester','CTF cheatsheets','Frequency analysis','Wordlist builder','Unicode confusables']],
-  'Signal': ['signal', ['Spectrum analyser','Spectrogram','Tone generator','DTMF generator','DTMF decoder','Morse flash','Sound level','Ultrasonic detector','Magnetometer graph','Metal detector','Accelerometer scope','Gyro scope','Barometer graph','GPS view','Light meter (lux)','Camera pulse','Optical morse decoder','Audio scope','Frequency counter','Vibration lab']],
+  'Signal': ['signal', ['Spectrum analyser','Spectrogram','Tone generator','DTMF generator','DTMF decoder','Morse flash','Sound level','Ultrasonic detector','Magnetometer graph','Metal detector','Accelerometer scope','Gyro scope','Barometer graph','GPS view','Light meter (lux)','Optical morse decoder','Audio scope','Frequency counter','Vibration lab']],
   'Modules': ['chip', ['Connect module','ESP32 BLE bridge','Flipper Zero companion','Sub-GHz via module','Infrared via module','Wi-Fi scan via module','Serial terminal','GPIO panel','Logic analyser viewer','USB-C serial','Pairing manager','Module log recorder','Script runner']],
 };
 const AI_TOOLS = {
@@ -37,11 +37,10 @@ const AI_TOOLS = {
   'Image gen': ['palette', ['Text to image','Image to image','Upscale','Inpaint','Avatar maker','Icon generator','Wallpaper generator']],
   'Data': ['chart', ['CSV chat','Chart suggester','SQL helper','Data cleaner','Sentiment','Entity extraction','Keyword extraction','Topic clustering','Semantic search']],
   'Planner': ['cal', ['Task breakdown','Daily plan','Priority sorter','Meeting agenda','Weekly review','Habit coach','Decision helper','Study schedule','Email triage','Smart reminders']],
-  'Fun': ['dice', ['Recipe from ingredients','Workout plan','Travel itinerary','Gift ideas','Trivia host','Riddle maker','RPG game master','Text adventure','Joke writer']],
   'Agents': ['cpu', ['Natural-language actions','Chain-of-tools agent','Batch processor','Prompt library','Prompt tester','Model compare','Token counter','Memory manager']],
 };
 const DATA = { tools: TOOLS, lab: LAB, ai: AI_TOOLS };
-const HUE = { tools: 268, lab: 286, ai: 302, sub: 252, store: 236 };
+const HUE = { tools: 268, lab: 286, ai: 302, sub: 252 };
 const IMAP = { 'Calculator': 'calc', 'Timer': 'timer', 'Notes': 'note', 'To-do': 'check', 'World clock': 'clock', 'Dice': 'dice', 'Coin flip': 'coin', 'Weather': 'sun', 'QR scanner': 'qr', 'QR generator': 'qr', 'NDEF builder': 'tag', 'Remote mouse': 'mouse', 'Trackpad': 'mouse', 'Remote keyboard': 'keyboard', 'SSH terminal': 'terminal', 'Device radar': 'radar', 'Password generator': 'key', 'Tone generator': 'wave', 'DTMF generator': 'dpad', 'Wake-on-LAN': 'power', 'Hex viewer': 'hexa', 'Cipher lab': 'lock', 'Hash identifier': 'hash', 'TV remote': 'screen', 'Connect module': 'link', 'Flipper Zero companion': 'chip', 'Compass': 'sensor', 'Wi-Fi info': 'wifi', 'Public IP': 'globe', 'Speed test': 'bolt', 'Flashlight': 'sun', 'Voice recorder': 'mic', 'Magnifier': 'search', 'Unit converter': 'calc' };
 const MODELS = [
   ['Small chat 1B', 'Q4 · 0.8 GB', 'Fast, any recent iPhone', 1],
@@ -63,8 +62,6 @@ const REPOS = [
   ['archpill', 'pin', 'Dynamic island for Arch', 'Theme gallery, remote config', 'companion'],
   ['linux-magnify', 'search', 'macOS-style dock magnify', 'Remote settings via SSH', 'companion'],
 ];
-const STORE = [['Uirlis', 'tools', 'All-in-one toolbox', '0.1.0', 'Planned'], ['Profound', 'ai', 'Local AI coding', '0.1.0', 'Planned'], ['Karrot', 'globe', 'Privacy browser', '—', 'Planned']];
-
 /* ---------- registry: everything that can be a home tile ---------- */
 const REG = {};
 const reg = (id, name, icon, hue, open, live) => (REG[id] = { id, name, icon, hue, open, live });
@@ -73,17 +70,13 @@ const reg = (id, name, icon, hue, open, live) => (REG[id] = { id, name, icon, hu
   ['sec:lab', 'Lab', 'lab', 'lab', () => go({ tab: 'lab' })],
   ['sec:ai', 'AI', 'ai', 'ai', () => go({ tab: 'ai' })],
   ['sec:sub', 'Sub-apps', 'apps', 'sub', () => go({ tab: 'sub' })],
-  ['sec:store', 'Store', 'store', 'store', () => go({ tab: 'store' })],
   ['sec:chat', 'AI Chat', 'chat', 'ai', () => go({ tab: 'ai', sub: 'chat' })],
-  ['sec:chess', 'Learn Chess', 'chess', 'sub', () => go({ tab: 'sub', sub: 'chess' })],
-  ['sec:snake', 'Snake', 'snake', 'sub', () => go({ tab: 'sub', sub: 'snake' })],
-  ['sec:ttt', 'Tic-tac-toe', 'game', 'sub', () => go({ tab: 'sub', sub: 'ttt' })],
 ].forEach(([id, n, i, hk, o]) => reg(id, n, i, HUE[hk], o));
 const PFX = { tools: 't', lab: 'l', ai: 'a' };
 for (const kind of ['tools', 'lab', 'ai'])
   Object.entries(DATA[kind]).forEach(([cat, [icon, list]]) =>
     list.forEach((n) => { const id = `${PFX[kind]}:${n}`; if (!REG[id]) reg(id, (kind === 'ai' ? 'AI ' : '') + n, IMAP[n] || icon, HUE[kind], () => go({ tab: kind, sub: 'tool', name: n })); }));
-reg('w:clock', 'Clock', 'clock', HUE.store, () => go({ tab: 'tools', sub: 'tool', name: 'Timer' }),
+reg('w:clock', 'Clock', 'clock', HUE.tools, () => go({ tab: 'tools', sub: 'tool', name: 'Timer' }),
   () => `<div class="big">${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div><div class="live">${new Date().toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'short' })}</div>`);
 reg('w:todo', 'Next to-do', 'check', HUE.tools, () => go({ tab: 'tools', sub: 'tool', name: 'To-do' }),
   () => { const t = S.todos.filter((x) => !x.d); return t.length ? `<div class="live"><b style="color:var(--text)">${esc(t[0].t)}</b><br>${t.length} open</div>` : '<div class="live">All clear</div>'; });
@@ -94,21 +87,24 @@ reg('w:notes', 'Notes', 'note', HUE.lab, () => go({ tab: 'tools', sub: 'tool', n
 const KEY = 'uirlis.v2';
 const mk = (ids) => ids.map((id) => ({ id, size: 1 }));
 const DEFAULT = () => ({
-  theme: 0, layout: 'grid', wall: 0, radius: 24, active: 0, todos: [], notes: '',
+  theme: 0, custom: '', layout: 'grid', wall: 0, radius: 24, active: 0, todos: [], notes: '',
   screens: [
-    { name: 'Main', tiles: [{ id: 'w:clock', size: 4 }, { id: 'w:todo', size: 2 }, { id: 'w:notes', size: 2 }, ...mk(['sec:lab', 'sec:tools', 'sec:ai', 'sec:sub', 'l:NFC reader', 'l:Device radar', 'l:TV remote', 't:Calculator', 'sec:store', 'sec:chat', 'sec:chess', 't:Timer'])] },
-    { name: 'Lab', tiles: mk(['l:NFC reader', 'l:NDEF builder', 'l:Device radar', 'l:TV remote', 'l:Trackpad', 'l:LAN scanner', 'l:Hash identifier', 'l:Cipher lab', 'l:Tone generator', 'l:DTMF generator', 'l:Hex viewer', 'l:Connect module']) },
+    { name: 'Main', tiles: [{ id: 'w:clock', size: 4 }, { id: 'w:todo', size: 2 }, { id: 'w:notes', size: 2 }, ...mk(['sec:lab', 'sec:tools', 'sec:ai', 'sec:sub', 'l:NFC reader', 'l:Device radar', 'l:TV remote', 't:Calculator', 'sec:chat', 't:Timer'])] },
+    { name: 'Lab', tiles: mk(['l:NFC reader', 'l:Copy tag', 'l:NDEF builder', 'l:Device radar', 'l:TV remote', 'l:Trackpad', 'l:LAN scanner', 'l:Netcat', 'l:Hash identifier', 'l:Cipher lab', 'l:Tone generator', 'l:DTMF generator', 'l:Hex viewer', 'l:Connect module']) },
     { name: 'Dev', tiles: mk(['t:JSON formatter', 't:Base64', 't:UUID generator', 't:Password generator', 't:Regex tester', 't:Hash generator', 't:Timestamp converter', 'a:Explain code']) },
-    { name: 'Play', tiles: mk(['sec:snake', 'sec:ttt', 'sec:chess', 't:Dice', 't:Coin flip']) },
   ],
 });
 let S; try { S = JSON.parse(localStorage.getItem(KEY)) || DEFAULT(); } catch { S = DEFAULT(); }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
 const THEMES = [['Violet', '#a78bfa', '#7c3aed', '#4c1d95'], ['Lavender', '#c4b5fd', '#8b5cf6', '#5b21b6'], ['Indigo', '#818cf8', '#4f46e5', '#312e81'], ['Orchid', '#e879f9', '#c026d3', '#701a75'], ['Grape', '#b794f6', '#6b21a8', '#3b0764']];
 const WALLS = [['Aurora', '#07050f', 1], ['Void', '#000000', .45], ['Plum', '#12061f', 1.2], ['Midnight', '#050818', .9]];
+/* any-colour theming: the user picks one hex colour, we derive a light/mid/dark trio from it */
+const hex2hsl = (hex) => { const [r, g, b] = hex2rgb(hex).map((x) => x / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2; let h = 0, s = 0; if (mx !== mn) { const d = mx - mn; s = l > .5 ? d / (2 - mx - mn) : d / (mx + mn); h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; } return [h, s, l]; };
+const hsl2hex = (h, s, l) => { const a = s * Math.min(l, 1 - l), f = (n) => { const k = (n + h / 30) % 12, c = l - a * Math.max(Math.min(k - 3, 9 - k, 1), -1); return Math.round(c * 255).toString(16).padStart(2, '0'); }; return `#${f(0)}${f(8)}${f(4)}`; };
+const themeTrio = (hex) => { const [h, s, l] = hex2hsl(hex); return [hsl2hex(h, Math.min(1, s + .1), Math.min(.86, l + .22)), hex, hsl2hex(h, Math.min(1, s + .08), Math.max(.12, l - .28))]; };
 function applyTheme() {
-  const r = document.documentElement.style, t = THEMES[S.theme] || THEMES[0], w = WALLS[S.wall] || WALLS[0];
-  r.setProperty('--a1', t[1]); r.setProperty('--a2', t[2]); r.setProperty('--a3', t[3]); r.setProperty('--accent', t[1]);
+  const r = document.documentElement.style, t = S.custom ? themeTrio(S.custom) : (THEMES[S.theme] || THEMES[0]).slice(1), w = WALLS[S.wall] || WALLS[0];
+  r.setProperty('--a1', t[0]); r.setProperty('--a2', t[1]); r.setProperty('--a3', t[2]); r.setProperty('--accent', t[0]);
   r.setProperty('--bg', w[1]); r.setProperty('--orb', w[2]); r.setProperty('--r', S.radius + 'px');
 }
 
@@ -124,8 +120,8 @@ function sheet(html) { $('#sheet').innerHTML = html; $('#phone').classList.add('
 function closeSheet() { $('#phone').classList.remove('show'); $('#sheetBack').onclick = () => closeSheet(); }
 const _sb = () => closeSheet();
 $('#sheetBack').onclick = _sb;
-const SUBTITLE = { chat: 'AI Chat', chess: 'Learn Chess', snake: 'Snake', ttt: 'Tic-tac-toe', models: 'Models', repos: 'GitHub apps' };
-const TABS = [['home', 'home', 'Home'], ['tools', 'tools', 'Tools'], ['lab', 'lab', 'Lab'], ['ai', 'ai', 'AI'], ['sub', 'apps', 'Sub-apps'], ['store', 'store', 'Store']];
+const SUBTITLE = { chat: 'AI Chat', models: 'Models', repos: 'GitHub apps' };
+const TABS = [['home', 'home', 'Home'], ['tools', 'tools', 'Tools'], ['lab', 'lab', 'Lab'], ['ai', 'ai', 'AI'], ['sub', 'apps', 'Sub-apps']];
 
 function render() {
   applyTheme();
@@ -145,7 +141,7 @@ function render() {
   $('#tabs').innerHTML = TABS.map(([k, i, l]) => `<button class="tab ${route.tab === k ? 'on' : ''}" data-t="${k}">${ic(i, 21)}<span>${l}</span></button>`).join('');
   $('#tabs').querySelectorAll('.tab').forEach((b) => (b.onclick = () => tab(b.dataset.t)));
   view.innerHTML = ''; view.scrollTop = 0; view.className = '';
-  ({ home: vHome, tools: vSection, lab: vSection, ai: vAI, sub: vSub, store: vStore }[route.tab])(view);
+  ({ home: vHome, tools: vSection, lab: vSection, ai: vAI, sub: vSub }[route.tab])(view);
 }
 
 /* ---------- home ---------- */
@@ -222,7 +218,12 @@ function addTiles() {
 function customise() {
   sheet(`<h2>Customise</h2>
   <div class="sec">Layout</div><div class="seg glass" id="lay"><button data-l="grid">Grid</button><button data-l="list">List</button></div>
-  <div class="sec">Theme</div><div class="sw" id="acc"></div>
+  <div class="sec">Colour</div>
+  <div class="flex" style="align-items:center;gap:14px">
+    <input type="color" id="pick" value="${S.custom || THEMES[S.theme][2]}" style="flex:none;width:56px;height:56px;padding:0;border-radius:16px;border:1px solid var(--line);background:none">
+    <div class="dim small" style="flex:1">Pick any colour. Uirlis builds the whole theme around it.</div>
+  </div>
+  <div class="sec">Presets</div><div class="sw" id="acc"></div>
   <div class="sec">Background</div><div class="chips" id="wal"></div>
   <div class="sec">Tile roundness</div><input type="range" id="rad" min="8" max="34" value="${S.radius}">
   <div class="sec">Home screens</div><div class="dim small">Use the Screen pill to add more. The edit button renames, deletes and rearranges.</div>
@@ -230,7 +231,9 @@ function customise() {
   const lay = () => $('#lay').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.l === S.layout));
   $('#lay').querySelectorAll('button').forEach((b) => (b.onclick = () => { S.layout = b.dataset.l; save(); lay(); render(); }));
   lay();
-  THEMES.forEach((t, i) => { const b = h(`<button title="${t[0]}" class="${i === S.theme ? 'on' : ''}" style="background:${t[2]}"></button>`); b.onclick = () => { S.theme = i; save(); applyTheme(); $('#acc').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); render(); }; $('#acc').append(b); });
+  const markPreset = () => $('#acc').querySelectorAll('button').forEach((x, i) => x.classList.toggle('on', !S.custom && i === S.theme));
+  $('#pick').oninput = (e) => { S.custom = e.target.value; save(); applyTheme(); markPreset(); };
+  THEMES.forEach((t, i) => { const b = h(`<button title="${t[0]}" class="${!S.custom && i === S.theme ? 'on' : ''}" style="background:${t[2]}"></button>`); b.onclick = () => { S.theme = i; S.custom = ''; save(); applyTheme(); $('#pick').value = t[2]; markPreset(); render(); }; $('#acc').append(b); });
   WALLS.forEach((w, i) => { const b = h(`<button class="chip glass ${i === S.wall ? 'on' : ''}">${w[0]}</button>`); b.onclick = () => { S.wall = i; save(); applyTheme(); $('#wal').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); }; $('#wal').append(b); });
   $('#rad').oninput = (e) => { S.radius = +e.target.value; save(); applyTheme(); };
   $('#exp').onclick = () => { navigator.clipboard?.writeText(JSON.stringify(S)); toast('Layout copied'); };
@@ -353,7 +356,7 @@ IMPL['Password generator'] = (v) => { const len = h('<input type="range" min="8"
 IMPL['Dice'] = (v) => { const o = h('<div class="timer">?</div>'); const row = h('<div class="chips" style="justify-content:center"></div>'); [4, 6, 8, 10, 12, 20, 100].forEach((n) => { const b = h(`<button class="chip glass">d${n}</button>`); b.onclick = () => (o.textContent = 1 + Math.floor(Math.random() * n)); row.append(b); }); v.append(o, row); };
 IMPL['Coin flip'] = (v) => { const o = h('<div class="timer">?</div>'); const b = h('<button class="btn full">Flip</button>'); b.onclick = () => (o.textContent = Math.random() < .5 ? 'Heads' : 'Tails'); v.append(o, b); };
 IMPL['Tip calculator'] = (v) => { const a = h('<input type="number" placeholder="Bill amount">'), p = h('<input type="number" value="15" placeholder="Tip %">'), n = h('<input type="number" value="1" min="1" placeholder="People">'); const o = h('<div class="card glass"></div>'); const u = () => { const bill = +a.value || 0, tip = bill * (+p.value || 0) / 100, tot = bill + tip; o.innerHTML = `Tip <b>${tip.toFixed(2)}</b>, total <b>${tot.toFixed(2)}</b><br>Each (${n.value || 1}): <b>${(tot / (+n.value || 1)).toFixed(2)}</b>`; }; [a, p, n].forEach((e) => (e.oninput = u)); u(); const w = h('<div class="stack"></div>'); w.append(a, p, n, o); v.append(w); };
-IMPL['World clock'] = (v) => { const z = ['Europe/Dublin', 'America/New_York', 'America/Los_Angeles', 'Asia/Tokyo', 'Australia/Sydney', 'Asia/Kolkata']; const l = h('<div></div>'); const u = () => (l.innerHTML = z.map((t) => `<div class="row glass" style="--h:${HUE.store}"><span class="ri">${ic('clock', 19)}</span><span class="rt"><b>${t.split('/')[1].replace('_', ' ')}</b><span>${t}</span></span><b>${new Date().toLocaleTimeString([], { timeZone: t, hour: '2-digit', minute: '2-digit' })}</b></div>`).join('')); u(); const iv = setInterval(u, 5000); cleanup = () => clearInterval(iv); v.append(l); };
+IMPL['World clock'] = (v) => { const z = ['Europe/Dublin', 'America/New_York', 'America/Los_Angeles', 'Asia/Tokyo', 'Australia/Sydney', 'Asia/Kolkata']; const l = h('<div></div>'); const u = () => (l.innerHTML = z.map((t) => `<div class="row glass" style="--h:${HUE.tools}"><span class="ri">${ic('clock', 19)}</span><span class="rt"><b>${t.split('/')[1].replace('_', ' ')}</b><span>${t}</span></span><b>${new Date().toLocaleTimeString([], { timeZone: t, hour: '2-digit', minute: '2-digit' })}</b></div>`).join('')); u(); const iv = setInterval(u, 5000); cleanup = () => clearInterval(iv); v.append(l); };
 
 /* --- lab: NFC --- */
 const kv = (o) => `<div class="kv">${Object.entries(o).map(([k, x]) => `<b>${k}</b><span>${esc(x)}</span>`).join('')}</div>`;
@@ -537,82 +540,15 @@ function aiTool(v, name) {
 
 /* ---------- sub-apps ---------- */
 function vSub(v) {
-  if (route.sub === 'snake') return snake(v);
-  if (route.sub === 'ttt') return ttt(v);
-  if (route.sub === 'chess') return chess(v);
   if (route.sub === 'repos') return repos(v);
   const row = (i, n, d, on) => { const r = h(`<button class="row glass" style="--h:${HUE.sub}"><span class="ri">${ic(i, 19)}</span><span class="rt"><b>${n}</b><span>${d}</span></span>${on ? `<span class="chev">${ic('chev', 18)}</span>` : ''}</button>`); if (on) r.onclick = on; else r.style.opacity = .5; return r; };
-  v.append(h('<div class="sec" style="margin-top:4px">Games</div>'), row('snake', 'Snake', 'Classic, swipe or D-pad', () => go({ tab: 'sub', sub: 'snake' })), row('game', 'Tic-tac-toe', 'Versus the computer', () => go({ tab: 'sub', sub: 'ttt' })));
-  ['2048', 'Minesweeper', 'Sudoku', 'Word puzzle', 'Memory match', 'Solitaire'].forEach((n) => v.append(row('game', n, 'Coming soon')));
-  v.append(h('<div class="sec">Learn</div>'), row('chess', 'Learn Chess', 'Lessons, puzzles, board', () => go({ tab: 'sub', sub: 'chess' })));
-  v.append(h('<div class="sec">From github.com/yeeboein</div>'), row('book', 'Your apps', '10 projects, and how each fits on iOS', () => go({ tab: 'sub', sub: 'repos', name: 'GitHub apps' })));
+  v.append(h('<div class="sec" style="margin-top:4px">From github.com/yeeboein</div>'), row('book', 'Your apps', '10 projects, and how each fits on iOS', () => go({ tab: 'sub', sub: 'repos', name: 'GitHub apps' })));
 }
 function repos(v) {
   const tag = { ready: ['g', 'Can embed'], partial: ['', 'Partial'], companion: ['', 'Companion'] };
   REPOS.forEach(([n, i, d, how, st]) => v.append(h(`<div class="row glass" style="--h:${HUE.sub}"><span class="ri">${ic(i, 19)}</span><span class="rt"><b>${n}<span class="badge ${tag[st][0]}">${tag[st][1]}</span></b><span>${esc(d)}</span><span style="white-space:normal;margin-top:2px">${esc(how)}</span></span></div>`)));
 }
-function ttt(v) {
-  let b = Array(9).fill(''), over = false;
-  const status = h('<div class="title" style="text-align:center;margin:6px 0">Your move (X)</div>'); const g = h('<div class="ttt"></div>');
-  const W = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
-  const win = (p) => W.some((l) => l.every((i) => b[i] === p));
-  const draw = () => { g.innerHTML = ''; b.forEach((c, i) => { const k = h(`<button class="glass">${c}</button>`); k.style.color = c === 'X' ? 'var(--a1)' : '#fff'; k.onclick = () => play(i); g.append(k); }); };
-  const end = () => { if (win('X')) return (over = true, status.textContent = 'You win'); if (win('O')) return (over = true, status.textContent = 'Computer wins'); if (b.every(Boolean)) return (over = true, status.textContent = 'Draw'); };
-  const play = (i) => {
-    if (over || b[i]) return; b[i] = 'X'; end();
-    if (!over) { const f = (p) => W.filter((l) => l.filter((x) => b[x] === p).length === 2 && l.some((x) => b[x] === '')).map((l) => l.find((x) => b[x] === ''))[0];
-      const free = b.map((c, k) => (c ? -1 : k)).filter((k) => k >= 0);
-      const m = f('O') ?? f('X') ?? (b[4] === '' ? 4 : free[Math.floor(Math.random() * free.length)]); b[m] = 'O'; end(); }
-    draw();
-  };
-  const r = h('<button class="btn alt full">New game</button>'); r.onclick = () => { b = Array(9).fill(''); over = false; status.textContent = 'Your move (X)'; draw(); };
-  v.append(status, g, r); draw();
-}
-function snake(v) {
-  const N = 16, cell = 20, cv = h(`<canvas width="${N * cell}" height="${N * cell}"></canvas>`), ctx = cv.getContext('2d');
-  let sn, dir, food, score, iv, dead; const score_el = h('<div class="title" style="text-align:center">Score 0</div>');
-  const place = () => { do food = [Math.floor(Math.random() * N), Math.floor(Math.random() * N)]; while (sn.some((s) => s[0] === food[0] && s[1] === food[1])); };
-  const reset = () => { sn = [[8, 8], [7, 8], [6, 8]]; dir = [1, 0]; score = 0; dead = false; place(); score_el.textContent = 'Score 0'; };
-  const accent = () => getComputedStyle(document.documentElement).getPropertyValue('--a1').trim() || '#a78bfa';
-  const draw = () => {
-    ctx.clearRect(0, 0, cv.width, cv.height);
-    ctx.fillStyle = '#f0abfc'; ctx.beginPath(); ctx.arc(food[0] * cell + cell / 2, food[1] * cell + cell / 2, cell / 2 - 3, 0, 7); ctx.fill();
-    sn.forEach((s, i) => { ctx.fillStyle = accent(); ctx.globalAlpha = i ? .75 : 1; ctx.beginPath(); ctx.roundRect(s[0] * cell + 1, s[1] * cell + 1, cell - 2, cell - 2, 6); ctx.fill(); }); ctx.globalAlpha = 1;
-    if (dead) { ctx.fillStyle = '#000a'; ctx.fillRect(0, 0, cv.width, cv.height); ctx.fillStyle = '#fff'; ctx.font = '600 18px system-ui'; ctx.textAlign = 'center'; ctx.fillText('Game over. Tap to restart', cv.width / 2, cv.height / 2); }
-  };
-  const tick = () => { if (dead) return; const hd = [sn[0][0] + dir[0], sn[0][1] + dir[1]];
-    if (hd[0] < 0 || hd[1] < 0 || hd[0] >= N || hd[1] >= N || sn.some((s) => s[0] === hd[0] && s[1] === hd[1])) { dead = true; draw(); return; }
-    sn.unshift(hd); if (hd[0] === food[0] && hd[1] === food[1]) { score++; score_el.textContent = 'Score ' + score; place(); } else sn.pop(); draw(); };
-  const turn = (x, y) => { if (dir[0] + x !== 0 || dir[1] + y !== 0) dir = [x, y]; };
-  const KM = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
-  const key = (e) => { if (KM[e.key]) { e.preventDefault(); turn(...KM[e.key]); } };
-  document.addEventListener('keydown', key);
-  let t0; cv.addEventListener('pointerdown', (e) => { if (dead) { reset(); draw(); } t0 = [e.clientX, e.clientY]; });
-  cv.addEventListener('pointerup', (e) => { if (!t0) return; const dx = e.clientX - t0[0], dy = e.clientY - t0[1]; if (Math.abs(dx) > 18 || Math.abs(dy) > 18) Math.abs(dx) > Math.abs(dy) ? turn(Math.sign(dx), 0) : turn(0, Math.sign(dy)); });
-  const pad = h('<div class="dp2"><span></span><button class="glass"></button><span></span><button class="glass"></button><button class="glass"></button><button class="glass"></button></div>');
-  const bs = [...pad.querySelectorAll('button')]; const spec = [['chev', -90, [0, -1]], ['back', 0, [-1, 0]], ['chev', 90, [0, 1]], ['chev', 0, [1, 0]]];
-  bs.forEach((b, i) => { const [ico, rot, d] = spec[i]; b.innerHTML = ic(ico, 22).replace('<svg ', `<svg style="transform:rotate(${rot}deg)" `); b.onclick = () => turn(...d); });
-  cleanup = () => { clearInterval(iv); document.removeEventListener('keydown', key); };
-  reset(); draw(); iv = setInterval(tick, 130); v.append(score_el, cv, pad);
-}
-function chess(v) {
-  let rows = ['rnbqkbnr', 'pppppppp', '        ', '        ', '        ', '        ', 'PPPPPPPP', 'RNBQKBNR'].map((r) => r.split(''));
-  let sel = null; const bd = h('<div class="board"></div>');
-  const draw = () => { bd.innerHTML = ''; rows.forEach((r, y) => r.forEach((c, x) => { const s = h(`<div class="sq ${(x + y) % 2 ? 'd' : 'l'} ${sel && sel[0] === x && sel[1] === y ? 'sel' : ''}">${c === ' ' ? '' : piece(c)}</div>`); s.onclick = () => { if (sel) { if (sel[0] !== x || sel[1] !== y) { rows[y][x] = rows[sel[1]][sel[0]]; rows[sel[1]][sel[0]] = ' '; } sel = null; } else if (c !== ' ') sel = [x, y]; draw(); }; bd.append(s); })); };
-  draw(); v.append(bd, h('<div class="hint" style="padding-top:0">Free-move board: tap a piece, then a square. Rules, engine and puzzles arrive with the Stockfish module.</div>'), h('<div class="sec">Lessons</div>'));
-  [['The board and pieces', 'Done'], ['How pieces move', '4 min'], ['Check, checkmate, stalemate', '6 min'], ['Castling, en passant, promotion', '5 min'], ['Basic tactics: forks and pins', '12 puzzles'], ['Opening principles', '8 min'], ['Simple endgames', '10 min']].forEach(([n, d], i) => v.append(h(`<div class="row glass" style="--h:${HUE.sub}"><span class="ri">${ic(i ? 'book' : 'check', 19)}</span><span class="rt"><b>${n}</b><span>${d}</span></span></div>`)));
-  const b = h('<div class="flex"><button class="btn alt">Daily puzzle</button><button class="btn">Play engine</button></div>'); b.querySelectorAll('button').forEach((x) => (x.onclick = () => toast('Arrives with the chess engine'))); v.append(b);
-}
 
-/* ---------- store ---------- */
-function vStore(v) {
-  v.append(h(`<div class="card glass hero"><h3>${ic('store', 20)} Uirlis Store</h3><div class="dim small">Browse IPAs from source feeds, then hand them to SideStore, AltStore or Sideloadly to sign and install. Nothing installs without your confirmation.</div></div>`));
-  v.append(h('<div class="sec">Sources</div>'));
-  const src = h(`<div class="chips"><span class="chip on">Uirlis (curated)</span><button class="chip glass">${ic('plus', 15)} Add source URL</button></div>`); src.lastChild.onclick = async () => { const u = await ask('Paste an AltStore-format source URL'); if (u) toast('Source saved (preview)'); }; v.append(src);
-  v.append(h('<div class="sec">Apps</div>'));
-  STORE.forEach(([n, i, d, ver, st]) => { const r = h(`<div class="row glass" style="--h:${HUE.store}"><span class="ri">${ic(i, 19)}</span><span class="rt"><b>${n}<span class="badge">${st}</span></b><span>${d} · v${ver}</span></span><button class="btn sm">Install</button></div>`); r.lastChild.onclick = () => { sheet(`<h2>Install ${esc(n)}</h2><div class="stack"><div class="dim">Uirlis can’t sign apps itself. It passes the IPA to your sideloader.</div><div class="row glass" style="margin:0;--h:${HUE.store}"><span class="ri">${ic('link', 19)}</span><span class="rt"><b>Handoff</b><span>SideStore, AltStore or Sideloadly</span></span></div><div class="row glass" style="margin:0;--h:${HUE.store}"><span class="ri">${ic('shield', 19)}</span><span class="rt"><b>SHA-256 verified</b><span>Checked before handoff</span></span></div><button class="btn full" id="ho">Hand off</button></div>`); $('#ho').onclick = () => { closeSheet(); toast('Preview: nothing installed'); }; }; v.append(r); });
-  v.append(h('<div class="hint">Unknown sources show a warning, hashes are verified, nothing auto-installs, and no piracy sources ship by default.</div>'));
-}
 
 /* ---------- status + in-app dialogs ---------- */
 const isDemo = (n) => typeof DEMO !== 'undefined' && DEMO.has(n);
