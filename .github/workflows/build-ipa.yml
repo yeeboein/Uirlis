@@ -35,6 +35,20 @@ jobs:
       - name: Generate the Xcode project
         run: npx tauri ios init
 
+      - name: Add iPhone permission texts and network access to Info.plist
+        run: |
+          PL=$(find src-tauri/gen/apple -maxdepth 2 -name Info.plist | head -n1)
+          echo "Info.plist: $PL"
+          add() { /usr/libexec/PlistBuddy -c "Add :$1 string \"$2\"" "$PL" 2>/dev/null || /usr/libexec/PlistBuddy -c "Set :$1 \"$2\"" "$PL"; }
+          add NSMicrophoneUsageDescription "Uirlis uses the microphone for the tuner, sound meter, spectrum analyser and voice recorder."
+          add NSCameraUsageDescription "Uirlis uses the camera for the camera test and magnifier."
+          add NSLocationWhenInUseUsageDescription "Uirlis uses your location for weather, GPS coordinates, speedometer and trip logging."
+          add NSMotionUsageDescription "Uirlis uses motion sensors for the compass, level and accelerometer tools."
+          add NSLocalNetworkUsageDescription "Uirlis talks to devices on your network (Roku, smart plugs, your computer) and runs network tools that you start."
+          /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity dict" "$PL" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity:NSAllowsArbitraryLoads bool true" "$PL" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Print" "$PL" | head -40
+
       - name: Apply the icons to the iOS project (init can overwrite them with defaults)
         run: |
           npx tauri icon src-tauri/icons/icon.png

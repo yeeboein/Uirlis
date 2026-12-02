@@ -121,8 +121,9 @@ function back() { leave(); route = stack.pop() || { tab: 'home' }; edit = false;
 function tab(t) { stack.length = 0; go({ tab: t }, false); }
 function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 1800); }
 function sheet(html) { $('#sheet').innerHTML = html; $('#phone').classList.add('show'); }
-function closeSheet() { $('#phone').classList.remove('show'); }
-$('#sheetBack').onclick = closeSheet;
+function closeSheet() { $('#phone').classList.remove('show'); $('#sheetBack').onclick = () => closeSheet(); }
+const _sb = () => closeSheet();
+$('#sheetBack').onclick = _sb;
 const SUBTITLE = { chat: 'AI Chat', chess: 'Learn Chess', snake: 'Snake', ttt: 'Tic-tac-toe', models: 'Models', repos: 'GitHub apps' };
 const TABS = [['home', 'home', 'Home'], ['tools', 'tools', 'Tools'], ['lab', 'lab', 'Lab'], ['ai', 'ai', 'AI'], ['sub', 'apps', 'Sub-apps'], ['store', 'store', 'Store']];
 
@@ -153,7 +154,7 @@ function vHome(v) {
   const pages = h('<div class="pages"></div>');
   S.screens.forEach((sc, i) => { const p = h(`<button class="pill glass ${i === S.active ? 'on' : ''}">${esc(sc.name)}</button>`); p.onclick = () => { S.active = i; save(); render(); }; pages.append(p); });
   const add = h(`<button class="pill glass">${ic('plus', 14)} Screen</button>`);
-  add.onclick = () => { const n = prompt('Name for the new home screen', 'Screen ' + (S.screens.length + 1)); if (n) { S.screens.push({ name: n, tiles: [] }); S.active = S.screens.length - 1; edit = true; save(); render(); } };
+  add.onclick = async () => { const n = await ask('Name for the new home screen', 'Screen ' + (S.screens.length + 1)); if (n) { S.screens.push({ name: n, tiles: [] }); S.active = S.screens.length - 1; edit = true; save(); render(); } };
   pages.append(add); v.append(pages);
   const sc = S.screens[S.active] || (S.active = 0, S.screens[0]);
   const grid = h(`<div class="grid ${S.layout === 'list' ? 'list' : ''}"></div>`);
@@ -174,8 +175,8 @@ function vHome(v) {
   if (edit) {
     v.append(h('<div class="hint">Drag tiles to reorder. Tap the minus to remove, the badge to resize.</div>'));
     const del = h('<div class="flex"><button class="btn alt sm">Rename screen</button><button class="btn alt sm">Delete screen</button></div>');
-    del.children[0].onclick = () => { const n = prompt('Rename screen', sc.name); if (n) { sc.name = n; save(); render(); } };
-    del.children[1].onclick = () => { if (S.screens.length > 1) { if (confirm('Delete this screen?')) { S.screens.splice(S.active, 1); S.active = 0; save(); render(); } } else toast('Keep at least one screen'); };
+    del.children[0].onclick = async () => { const n = await ask('Rename screen', sc.name); if (n) { sc.name = n; save(); render(); } };
+    del.children[1].onclick = async () => { if (S.screens.length > 1) { if (await confirmBox('Delete this screen?')) { S.screens.splice(S.active, 1); S.active = 0; save(); render(); } } else toast('Keep at least one screen'); };
     v.append(del);
   }
 }
@@ -233,12 +234,13 @@ function customise() {
   WALLS.forEach((w, i) => { const b = h(`<button class="chip glass ${i === S.wall ? 'on' : ''}">${w[0]}</button>`); b.onclick = () => { S.wall = i; save(); applyTheme(); $('#wal').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); }; $('#wal').append(b); });
   $('#rad').oninput = (e) => { S.radius = +e.target.value; save(); applyTheme(); };
   $('#exp').onclick = () => { navigator.clipboard?.writeText(JSON.stringify(S)); toast('Layout copied'); };
-  $('#rst').onclick = () => { if (confirm('Reset all home screens and theme?')) { S = DEFAULT(); save(); closeSheet(); render(); } };
+  $('#rst').onclick = async () => { if (await confirmBox('Reset all home screens and theme?')) { S = DEFAULT(); save(); closeSheet(); render(); } };
 }
 
 /* ---------- tools + lab ---------- */
 function rowEl(kind, n, icon, sub) {
-  const r = h(`<button class="row glass" style="--h:${HUE[kind]}"><span class="ri">${ic(icon, 19)}</span><span class="rt"><b>${esc(n)}</b><span>${esc(sub)}</span></span><span class="chev">${ic('chev', 18)}</span></button>`);
+  const r = h(`<button class="row glass" style="--h:${HUE[kind]}"><span class="ri">${ic(icon, 19)}</span><span class="rt"><b>${esc(n)}${status(kind, n)}</b><span>${esc(sub)}</span></span><span class="chev">${ic('chev', 18)}</span></button>`);
+  if (status(kind, n).includes('Soon')) r.style.opacity = .55;
   r.onclick = () => go({ tab: kind, sub: 'tool', name: n }); return r;
 }
 function catGrid(v, kind) {
@@ -249,7 +251,7 @@ function catGrid(v, kind) {
     const s = q.value.toLowerCase().trim(); body.innerHTML = '';
     if (!s) {
       const g = h('<div class="cats"></div>');
-      Object.entries(cats).forEach(([c, [i, l]], k) => { const b = h(`<button class="cat glass" style="--h:${HUE[kind] + (k % 4) * 6 - 6}"><span class="ci">${ic(i, 21)}</span><b>${esc(c)}</b><span>${l.length} tools</span></button>`); b.onclick = () => go({ tab: kind, sub: 'cat', cat: c }); g.append(b); });
+      Object.entries(cats).forEach(([c, [i, l]], k) => { const b = h(`<button class="cat glass" style="--h:${HUE[kind] + (k % 4) * 6 - 6}"><span class="ci">${ic(i, 21)}</span><b>${esc(c)}</b><span>${l.length} tools · ${l.filter((n) => isWorking(kind, n)).length} working</span></button>`); b.onclick = () => go({ tab: kind, sub: 'cat', cat: c }); g.append(b); });
       body.append(g);
     } else {
       Object.entries(cats).forEach(([c, [i, l]]) => l.filter((n) => n.toLowerCase().includes(s)).forEach((n) => body.append(rowEl(kind, n, IMAP[n] || i, c))));
@@ -260,15 +262,15 @@ function catGrid(v, kind) {
 }
 function vSection(v) {
   const kind = route.tab;
-  if (route.sub === 'cat') { const [i, l] = DATA[kind][route.cat]; l.forEach((n) => v.append(rowEl(kind, n, IMAP[n] || i, route.cat))); return; }
+  if (route.sub === 'cat') { const [i, l] = DATA[kind][route.cat]; [...l].sort((a, b) => (isWorking(kind, b) - isWorking(kind, a))).forEach((n) => v.append(rowEl(kind, n, IMAP[n] || i, route.cat))); return; }
   if (route.sub === 'tool') return runTool(v, route.name, kind);
   const total = Object.values(DATA[kind]).reduce((a, [, l]) => a + l.length, 0);
   if (kind === 'lab') {
-    v.append(h(`<div class="card glass hero"><h3>${ic('lab', 20)} Uirlis Lab</h3><div class="dim small">A pocket multitool for tags, radios and networks. Built for gear you own or have permission to test. ${total} tools in ${Object.keys(LAB).length} menus.</div></div>`));
+    v.append(h(`<div class="card glass hero"><h3>${ic('lab', 20)} Uirlis Lab</h3><div class="dim small">A pocket multitool for tags, radios and networks. Built for gear you own or have permission to test. ${Object.values(LAB).reduce((a, [, l]) => a + l.filter((n) => isWorking('lab', n)).length, 0)} of ${total} tools work today.</div></div>`));
     const q = h('<div class="rgrid"></div>');
     [['nfc', 'NFC reader'], ['radar', 'Device radar'], ['remote', 'TV remote'], ['hash', 'Cipher lab']].forEach(([i, n]) => { const b = h(`<button class="glass">${ic(i, 24)}</button>`); b.title = n; b.onclick = () => go({ tab: 'lab', sub: 'tool', name: n }); q.append(b); });
     v.append(q, h('<div style="height:14px"></div>'));
-  } else v.append(h(`<div class="dim small" style="margin:0 2px 12px">${total} tools in ${Object.keys(TOOLS).length} menus. Pin any of them to Home from its page.</div>`));
+  } else v.append(h(`<div class="dim small" style="margin:0 2px 12px">${Object.values(TOOLS).reduce((a, [, l]) => a + l.filter((n) => isWorking('tools', n)).length, 0)} of ${total} tools work today. Pin any of them to Home from its page.</div>`));
   catGrid(v, kind);
   if (kind === 'lab') v.append(h(`<div style="margin-top:12px">${warnNote('iPhone hardware can’t emulate NFC cards, transmit infrared or sub-GHz, or put Wi-Fi in monitor mode. Those tools unlock with a Module (ESP32, Flipper Zero or a Uirlis dongle) over Bluetooth or USB-C.')}</div>`));
 }
@@ -277,11 +279,11 @@ function runTool(v, name, kind) {
   const f = IMPL[name];
   if (f) return f(v);
   const cat = Object.entries(DATA[kind] || TOOLS).find(([, [, l]]) => l.includes(name));
-  v.append(h(`<div class="card glass hero"><h3>${ic(IMAP[name] || (cat ? cat[1][0] : 'tools'), 20)} ${esc(name)}</h3><div class="dim small">Part of the Uirlis catalogue and stubbed in this preview. Every tool becomes a small Rust module behind a shared <span class="mono">Tool</span> trait.</div></div>`));
+  v.append(h(`<div class="card glass hero"><h3>${ic(IMAP[name] || (cat ? cat[1][0] : 'tools'), 20)} ${esc(name)}</h3><div class="dim small">Not built yet. It is on the list. Tools without the Soon tag in each menu work today.</div></div>`));
   const pin = h(`<button class="btn full">${ic('pin', 18)} Pin to Home</button>`);
   pin.onclick = () => { S.screens[S.active].tiles.push({ id: `${PFX[kind] || 't'}:${name}`, size: 1 }); save(); toast('Pinned to ' + S.screens[S.active].name); };
   v.append(pin);
-  if (kind === 'lab' && cat && ['NFC', 'Bluetooth', 'Remote', 'Modules'].includes(cat[0])) v.append(h(`<div style="margin-top:12px">${warnNote('Needs a real iPhone (CoreNFC / CoreBluetooth / local network) or a connected Module.')}</div>`));
+  if (kind === 'lab' && cat && ['NFC', 'Bluetooth', 'Remote', 'Modules'].includes(cat[0])) v.append(h(`<div style="margin-top:12px">${warnNote('This needs direct hardware access (NFC, Bluetooth). NFC needs a paid Apple developer account to ship, and Bluetooth is planned. Some of it will come through a connected Module.')}</div>`));
 }
 const alias = (names, src) => names.forEach((n) => (IMPL[n] = IMPL[src]));
 
@@ -606,11 +608,28 @@ function chess(v) {
 function vStore(v) {
   v.append(h(`<div class="card glass hero"><h3>${ic('store', 20)} Uirlis Store</h3><div class="dim small">Browse IPAs from source feeds, then hand them to SideStore, AltStore or Sideloadly to sign and install. Nothing installs without your confirmation.</div></div>`));
   v.append(h('<div class="sec">Sources</div>'));
-  const src = h(`<div class="chips"><span class="chip on">Uirlis (curated)</span><button class="chip glass">${ic('plus', 15)} Add source URL</button></div>`); src.lastChild.onclick = () => { const u = prompt('Paste an AltStore-format source URL'); if (u) toast('Source saved (preview)'); }; v.append(src);
+  const src = h(`<div class="chips"><span class="chip on">Uirlis (curated)</span><button class="chip glass">${ic('plus', 15)} Add source URL</button></div>`); src.lastChild.onclick = async () => { const u = await ask('Paste an AltStore-format source URL'); if (u) toast('Source saved (preview)'); }; v.append(src);
   v.append(h('<div class="sec">Apps</div>'));
   STORE.forEach(([n, i, d, ver, st]) => { const r = h(`<div class="row glass" style="--h:${HUE.store}"><span class="ri">${ic(i, 19)}</span><span class="rt"><b>${n}<span class="badge">${st}</span></b><span>${d} · v${ver}</span></span><button class="btn sm">Install</button></div>`); r.lastChild.onclick = () => { sheet(`<h2>Install ${esc(n)}</h2><div class="stack"><div class="dim">Uirlis can’t sign apps itself. It passes the IPA to your sideloader.</div><div class="row glass" style="margin:0;--h:${HUE.store}"><span class="ri">${ic('link', 19)}</span><span class="rt"><b>Handoff</b><span>SideStore, AltStore or Sideloadly</span></span></div><div class="row glass" style="margin:0;--h:${HUE.store}"><span class="ri">${ic('shield', 19)}</span><span class="rt"><b>SHA-256 verified</b><span>Checked before handoff</span></span></div><button class="btn full" id="ho">Hand off</button></div>`); $('#ho').onclick = () => { closeSheet(); toast('Preview: nothing installed'); }; }; v.append(r); });
   v.append(h('<div class="hint">Unknown sources show a warning, hashes are verified, nothing auto-installs, and no piracy sources ship by default.</div>'));
 }
+
+/* ---------- status + in-app dialogs ---------- */
+const isDemo = (n) => typeof DEMO !== 'undefined' && DEMO.has(n);
+const isWorking = (kind, n) => (kind === 'ai' ? 1 : (IMPL[n] && !isDemo(n) ? 1 : 0));
+const status = (kind, n) => (kind === 'ai' ? '' : isDemo(n) ? '<span class="badge">Demo</span>' : IMPL[n] ? '' : '<span class="badge">Soon</span>');
+const ask = (title, def = '') => new Promise((res) => {
+  sheet(`<h2>${esc(title)}</h2><input id="askin" value="${esc(def)}" autocomplete="off"><div class="flex" style="margin-top:14px"><button class="btn alt" id="askno">Cancel</button><button class="btn" id="askok">OK</button></div>`);
+  const i = $('#askin'); setTimeout(() => { i.focus(); i.select(); }, 280);
+  const done = (x) => { closeSheet(); res(x); };
+  $('#askok').onclick = () => done(i.value.trim() || null); $('#askno').onclick = () => done(null); i.onkeydown = (e) => e.key === 'Enter' && done(i.value.trim() || null);
+  $('#sheetBack').onclick = () => done(null);
+});
+const confirmBox = (msg) => new Promise((res) => {
+  sheet(`<h2>${esc(msg)}</h2><div class="flex" style="margin-top:14px"><button class="btn alt" id="cno">Cancel</button><button class="btn" id="cok">Yes</button></div>`);
+  const done = (x) => { closeSheet(); res(x); };
+  $('#cok').onclick = () => done(true); $('#cno').onclick = () => done(false); $('#sheetBack').onclick = () => done(false);
+});
 
 render();
 setInterval(() => { if (route.tab === 'home' && !edit && !route.sub && !$('#phone').classList.contains('show')) render(); }, 30000);
