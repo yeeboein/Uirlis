@@ -26,11 +26,19 @@ jobs:
       - name: Install JS deps
         run: npm install
 
-      - name: Generate app icons from the SVG
-        run: npx tauri icon src-tauri/icons/icon.svg
+      - name: Render the logo to a 1024px PNG
+        run: node scripts/render-icon.mjs
+
+      - name: Generate app icon sets
+        run: npx tauri icon src-tauri/icons/icon.png
 
       - name: Generate the Xcode project
         run: npx tauri ios init
+
+      - name: Apply the icons to the iOS project (init can overwrite them with defaults)
+        run: |
+          npx tauri icon src-tauri/icons/icon.png
+          ls src-tauri/gen/apple/Assets.xcassets/AppIcon.appiconset | head -5
 
       - name: Turn off code signing in the generated Xcode project
         run: |
