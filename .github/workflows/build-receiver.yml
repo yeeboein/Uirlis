@@ -19,6 +19,9 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: pip install pyinstaller pyautogui pillow qrcode customtkinter pystray
+      - name: Render the mobile logo to PNG (for the taskbar icon)
+        shell: bash
+        run: npm install @resvg/resvg-js && node scripts/render-icon.mjs
       - name: Make the taskbar icon from the mobile logo
         run: python -c "from PIL import Image; Image.open('src-tauri/icons/icon.png').save('uirlis.ico', sizes=[(16,16),(32,32),(48,48),(64,64),(128,128),(256,256)])"
       - run: pyinstaller --onefile --noconsole --name Uirlis-Receiver-Windows --icon uirlis.ico --collect-all customtkinter --add-data "src-tauri/icons/icon.png;." --distpath dist companion/uirlis-receiver.py
@@ -32,6 +35,8 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: pip install pyinstaller pyautogui pillow qrcode customtkinter pystray pyobjc-core pyobjc-framework-Quartz
+      - name: Render the mobile logo to PNG (for the taskbar icon)
+        run: npm install @resvg/resvg-js && node scripts/render-icon.mjs
       - run: pyinstaller --onefile --name Uirlis-Receiver-macOS --collect-all customtkinter --add-data "src-tauri/icons/icon.png:." --distpath dist companion/uirlis-receiver.py
       - run: cd dist && zip -qr Uirlis-Receiver-macOS.zip Uirlis-Receiver-macOS
       - uses: actions/upload-artifact@v4
@@ -45,6 +50,8 @@ jobs:
         with: { python-version: "3.12" }
       - run: sudo apt-get update && sudo apt-get install -y python3-tk scrot
       - run: pip install pyinstaller pyautogui pillow qrcode customtkinter pystray
+      - name: Render the mobile logo to PNG (for the taskbar icon)
+        run: npm install @resvg/resvg-js && node scripts/render-icon.mjs
       - run: pyinstaller --onefile --name Uirlis-Receiver-Linux --collect-all customtkinter --add-data "src-tauri/icons/icon.png:." --distpath dist companion/uirlis-receiver.py
       - uses: actions/upload-artifact@v4
         with: { name: linux-bin, path: dist/Uirlis-Receiver-Linux }
