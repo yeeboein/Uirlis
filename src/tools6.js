@@ -90,19 +90,48 @@ IMPL['Wireless Share'] = (v) => {
 };
 
 /* ---------- Phone as a controller (via the receiver's virtual gamepad) ---------- */
+const PAD_LAYOUTS = {
+  Xbox: { face: [['Y', '#f5c518', 70, 20], ['X', '#2563eb', 48, 42], ['B', '#dc2626', 92, 42], ['A', '#16a34a', 70, 64]], mid: [['Back', 42], ['Start', 58]], shoulder: ['LB', 'RB'] },
+  PS5: { face: [['△', '#16a34a', 70, 20], ['□', '#ec4899', 48, 42], ['○', '#dc2626', 92, 42], ['✕', '#2563eb', 70, 64]], mid: [['Share', 42], ['Options', 58]], shoulder: ['L1', 'R1'] },
+};
+const PAD_SEND = { Back: 'Back', Start: 'Start', Share: 'Back', Options: 'Start', LB: 'LB', RB: 'RB', L1: 'LB', R1: 'RB', '△': 'Y', '□': 'X', '○': 'B', '✕': 'A' };
 IMPL['Controller'] = (v) => {
   rcvSetup(v);
-  const press = (btn, down) => rcv('/pad', { btn, down }).catch(() => {});
-  const stick = h('<div class="pad glass" style="height:200px;position:relative;touch-action:none"><div id="nub" style="position:absolute;width:56px;height:56px;border-radius:50%;background:var(--a2);left:50%;top:50%;transform:translate(-50%,-50%)"></div></div>');
-  let sid = null;
-  stick.onpointerdown = (e) => { sid = e.pointerId; stick.setPointerCapture(e.pointerId); };
-  stick.onpointermove = (e) => { if (e.pointerId !== sid) return; const r = stick.getBoundingClientRect(); let x = (e.clientX - r.left) / r.width * 2 - 1, y = (e.clientY - r.top) / r.height * 2 - 1; x = Math.max(-1, Math.min(1, x)); y = Math.max(-1, Math.min(1, y)); $('#nub', stick).style.left = `${50 + x * 38}%`; $('#nub', stick).style.top = `${50 + y * 38}%`; rcv('/pad', { axis: [+x.toFixed(2), +y.toFixed(2)] }).catch(() => {}); };
-  stick.onpointerup = () => { sid = null; $('#nub', stick).style.left = '50%'; $('#nub', stick).style.top = '50%'; rcv('/pad', { axis: [0, 0] }).catch(() => {}); };
-  const face = h('<div class="rgrid" style="grid-template-columns:repeat(4,1fr);margin-top:14px"></div>');
-  ['A', 'B', 'X', 'Y', 'LB', 'RB', 'Start', 'Back'].forEach((b) => { const el = h(`<button class="glass" style="height:54px;font-weight:700">${b}</button>`); el.onpointerdown = () => press(b, true); el.onpointerup = () => press(b, false); face.append(el); });
-  const dpad = h('<div class="rgrid" style="grid-template-columns:repeat(4,1fr);margin-top:10px"></div>');
-  [['Up', 'chev', -90], ['Down', 'chev', 90], ['Left', 'back', 0], ['Right', 'chev', 0]].forEach(([b, i, rot]) => { const el = h(`<button class="glass" style="height:54px">${ic(i, 22).replace('<svg ', `<svg style="transform:rotate(${rot}deg)" `)}</button>`); el.onpointerdown = () => press('D' + b, true); el.onpointerup = () => press('D' + b, false); dpad.append(el); });
-  v.append(h('<div class="sec">Left stick</div>'), stick, h('<div class="sec">Buttons</div>'), face, dpad, h(`<div style="margin-top:12px">${warnNote('Turns the phone into a gamepad for the computer running the Uirlis receiver (it creates a virtual Xbox-style controller). Needs the receiver with the vgamepad add-on.')}</div>`));
+  const press = (btn, down) => rcv('/pad', { btn: PAD_SEND[btn] || btn, down }).catch(() => {});
+  let mode = 'Xbox';
+  const sel = h(`<div class="seg glass" style="margin-top:14px"><button class="on" data-m="Xbox">Xbox layout</button><button data-m="PS5">PS5 layout</button></div>`);
+  const stage = h('<div style="position:relative;margin-top:16px"></div>');
+  const draw = () => {
+    stage.innerHTML = '';
+    const L = PAD_LAYOUTS[mode];
+    stage.append(h(`<svg viewBox="0 0 160 110" style="width:100%;display:block"><path d="M30 16 Q18 16 16 30 L8 70 Q4 96 26 98 Q44 100 54 82 L62 70 L98 70 L106 82 Q116 100 134 98 Q156 96 152 70 L144 30 Q142 16 130 16 Z" fill="var(--surface)" stroke="var(--line)" stroke-width="1.5"/></svg>`));
+    const mk = (xPct, yPct, html, w = 24) => { const b = h(`<div class="glass" style="position:absolute;left:${xPct}%;top:${yPct}%;transform:translate(-50%,-50%);width:${w}%;aspect-ratio:1;border-radius:50%;display:flex;align-items:center;justify-content:center;touch-action:none">${html}</div>`); stage.append(b); return b; };
+    // left stick
+    const stick = mk(24, 44, `<div id="nub" style="width:46%;height:46%;border-radius:50%;background:var(--a2)"></div>`, 30);
+    stick.style.background = 'var(--surface2)';
+    let sid = null;
+    stick.onpointerdown = (e) => { sid = e.pointerId; stick.setPointerCapture(e.pointerId); };
+    stick.onpointermove = (e) => { if (e.pointerId !== sid) return; const r = stick.getBoundingClientRect(); let x = (e.clientX - r.left) / r.width * 2 - 1, y = (e.clientY - r.top) / r.height * 2 - 1; x = Math.max(-1, Math.min(1, x)); y = Math.max(-1, Math.min(1, y)); $('#nub', stick).style.transform = `translate(${x * 11}px,${y * 11}px)`; rcv('/pad', { axis: [+x.toFixed(2), +y.toFixed(2)] }).catch(() => {}); };
+    stick.onpointerup = () => { sid = null; $('#nub', stick).style.transform = ''; rcv('/pad', { axis: [0, 0] }).catch(() => {}); };
+    // right stick
+    const stick2 = mk(76, 78, '', 26); stick2.style.background = 'var(--surface2)';
+    let sid2 = null;
+    stick2.onpointerdown = (e) => { sid2 = e.pointerId; stick2.setPointerCapture(e.pointerId); };
+    stick2.onpointermove = (e) => { if (e.pointerId !== sid2) return; const r = stick2.getBoundingClientRect(); const x = Math.max(-1, Math.min(1, (e.clientX - r.left) / r.width * 2 - 1)), y = Math.max(-1, Math.min(1, (e.clientY - r.top) / r.height * 2 - 1)); rcv('/pad', { axis2: [+x.toFixed(2), +y.toFixed(2)] }).catch(() => {}); };
+    stick2.onpointerup = () => { sid2 = null; rcv('/pad', { axis2: [0, 0] }).catch(() => {}); };
+    // d-pad
+    [['Up', 20, 66, -90], ['Down', 20, 86, 90], ['Left', 10, 76, 0], ['Right', 30, 76, 180]].forEach(([b, x, y, rot]) => { const el = mk(x, y, ic('chev', 16).replace('<svg ', `<svg style="transform:rotate(${rot}deg)" `), 12); el.style.borderRadius = '8px'; el.onpointerdown = () => press('D' + b, true); el.onpointerup = () => press('D' + b, false); });
+    // face buttons (diamond)
+    L.face.forEach(([label, col, x, y]) => { const el = mk(x, y, `<b style="color:${col};font-size:15px">${label}</b>`, 15); el.onpointerdown = () => press(label, true); el.onpointerup = () => press(label, false); });
+    // shoulder buttons
+    const lb = h(`<button class="glass" style="position:absolute;left:4%;top:6%;width:22%;height:14%;border-radius:8px;font-weight:700">${L.shoulder[0]}</button>`); lb.onpointerdown = () => press(L.shoulder[0], true); lb.onpointerup = () => press(L.shoulder[0], false); stage.append(lb);
+    const rb = h(`<button class="glass" style="position:absolute;right:4%;top:6%;width:22%;height:14%;border-radius:8px;font-weight:700">${L.shoulder[1]}</button>`); rb.onpointerdown = () => press(L.shoulder[1], true); rb.onpointerup = () => press(L.shoulder[1], false); stage.append(rb);
+    // menu buttons
+    L.mid.forEach(([label, x]) => { const el = mk(x, 30, `<span style="font-size:9px">${label}</span>`, 12); el.onpointerdown = () => press(label, true); el.onpointerup = () => press(label, false); });
+  };
+  sel.querySelectorAll('button').forEach((b) => (b.onclick = () => { mode = b.dataset.m; sel.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); draw(); }));
+  draw();
+  v.append(sel, stage, h(`<div style="margin-top:14px">${warnNote('Turns the phone into a controller for the computer running the Uirlis receiver (it creates a virtual Xbox 360 controller via vgamepad — the only kind Windows lets any app emulate, so the "PS5 layout" is just these same buttons relabelled). Needs the receiver with the vgamepad add-on.')}</div>`));
 };
 
 /* ---------- Screen view: pull screenshots of the PC ---------- */

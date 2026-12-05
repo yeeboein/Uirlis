@@ -111,6 +111,9 @@ def gamepad_event(d):
     if "axis" in d:
         x, y = d["axis"]
         gp.left_joystick_float(x_value_float=float(x), y_value_float=-float(y))
+    elif "axis2" in d:
+        x, y = d["axis2"]
+        gp.right_joystick_float(x_value_float=float(x), y_value_float=-float(y))
     elif "btn" in d and d["btn"] in BTN:
         (gp.press_button if d.get("down") else gp.release_button)(button=BTN[d["btn"]])
     gp.update()
