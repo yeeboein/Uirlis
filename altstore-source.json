@@ -18,6 +18,14 @@
       "screenshotURLs": [],
       "versions": [
         {
+          "version": "0.1.1",
+          "date": "2026-12-05",
+          "localizedDescription": "See the release notes.",
+          "downloadURL": "https://github.com/yeeboein/Uirlis/releases/download/v0.1.1/Uirlis.ipa",
+          "size": 3027924,
+          "minOSVersion": "14.0"
+        },
+        {
           "version": "0.1.0",
           "date": "2026-12-05",
           "localizedDescription": "Landscape brick controller, in-app updater, App inject, native NFC/Bluetooth scaffolding.",
