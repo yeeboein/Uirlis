@@ -1,5 +1,12 @@
 /* Uirlis native-backed tools. These call small Rust commands (src-tauri/src/net.rs) so they work on the phone itself.
    In a plain browser preview they say so instead of pretending. */
+const tauriCore = () => window.__TAURI__?.core;
+async function httpReq(method, url, headers = {}, body = null, timeout = 60000) {
+  const t = tauriCore();
+  if (t && /^http:\/\//i.test(url)) return t.invoke('http_request', { method, url, headers: Object.entries(headers), body, timeoutMs: timeout });
+  const ctl = new AbortController(), id = setTimeout(() => ctl.abort(), timeout);
+  try { const r = await fetch(url, { method, headers, body, signal: ctl.signal }); return { status: r.status, body: await r.text() }; } finally { clearTimeout(id); }
+}
 const hasNative = () => !!tauriCore();
 const nat = (cmd, args) => tauriCore().invoke(cmd, args);
 const needApp = (v) => v.append(h(`<div style="margin-top:12px">${warnNote('This tool talks to your local network, so it only works in the installed Uirlis app, not in a browser preview.')}</div>`));

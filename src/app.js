@@ -4,94 +4,39 @@ const h = (html) => { const t = document.createElement('template'); t.innerHTML 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const warnNote = (t) => `<div class="warn">${ic('warn', 16)}<span>${t}</span></div>`;
 
-/* ---------- catalog ---------- */
-const TOOLS = {
-  'Everyday': ['check', ['Notes','To-do','Reminders','Habit tracker','Journal','Countdowns','Shopping list','Checklists','Bookmarks','Read-later','Expense tracker','Budget','Bill split','Tip calculator','Loan calculator','Subscription tracker','Pomodoro','Timer','Stopwatch','World clock','Alarm','Date difference','Age calculator','Weather','Moon phase','Water tracker','Sleep log','Mood log','Birthdays','Wishlist','Goal tracker','Daily planner']],
-  'Calculators': ['calc', ['Calculator','Scientific calc','Programmer calc','Unit converter','Currency','Percentage','Fraction','BMI','Calorie','Fuel cost','Roman numerals','Base converter','Random number','Matrix','Statistics','Prime checker','GCD / LCM']],
-  'Text': ['text', ['Case converter','Word count','Find and replace','Lorem ipsum','Slugify','Text diff','Sort lines','Dedupe lines','Reverse text','Clean whitespace','Markdown preview','Text to speech','Speech to text','Morse code','Snippet expander','Reading time','Anagram solver']],
-  'Dev': ['code', ['JSON formatter','YAML to JSON','CSV viewer','SQL formatter','Regex tester','Base64','URL encode','JWT decoder','Hash generator','UUID generator','Password generator','Timestamp converter','Cron helper','Colour converter','Gradient maker','Diff checker','HTTP client','WebSocket tester','DNS lookup','Ping','Whois','IP info','Subnet calculator','Chmod calculator','Unicode inspector','Minifier','SSH client','SFTP browser','Git cheatsheet','Shell cheatsheet']],
-  'Files': ['folder', ['File browser','Zip / unzip','File info','Hash a file','Batch rename','Image to PDF','PDF merge','PDF split','PDF compress','PDF viewer','PDF sign','Doc scanner','WebDAV client','FTP client','SMB browser','Wi-Fi file share','Secure vault','Duplicate finder','Storage analyser']],
-  'Media': ['media', ['Image resize','Image convert','Image compress','Crop / rotate','EXIF viewer','EXIF stripper','Colour picker','Palette extractor','Meme maker','Collage maker','Annotate','Watermark','Background remover','Video trimmer','Video to GIF','Audio trimmer','Audio converter','Voice recorder','Metronome','Tuner','Podcast player','Radio streams','QR scanner','QR generator','Barcode scanner']],
-  'Security': ['shield', ['Password vault','TOTP authenticator','Passphrase generator','Password strength','Breach check','Secure notes','Encrypt / decrypt file','PGP tools','Hash verifier','Link unshortener','Phishing link checker','Wi-Fi password QR','Panic wipe','Decoy vault','Biometric lock']],
-  'Sensors': ['sensor', ['Compass','Level','Magnifier','Flashlight','Barometer','Altimeter','Accelerometer logger','Gyroscope logger','Metal detector','Sound level meter','Light meter','Screen test','Touch test','Haptic tester','Camera test','Microphone test','GPS coordinates','Speedometer','Trip logger','Step counter']],
-  'Travel': ['travel', ['Packing list','Phrasebook','Translator','Time zones','Plug types','Emergency numbers','Distance calculator','Language flashcards','Periodic table','Knot guide','First-aid notes','Cooking conversions','Recipe box','Brew timers']],
-  'Productivity': ['chart', ['Kanban board','Eisenhower matrix','Time tracker','Meeting notes','Mind map','Outliner','Flashcards','Whiteboard','Sketchpad','Signature maker','Pros / cons','OKR tracker','Study planner','GPA calculator','Book log','Workout log','Interval timer','Breathing exercises','Meditation timer','Gratitude log']],
-  'Automation': ['bolt', ['Shortcuts actions','Macro chains','Scheduled reminders','NFC-triggered flows','Widgets','Share-sheet inbox','URL scheme triggers','Webhooks','Recipes']],
-};
+/* ---------- catalog: Lab only ---------- */
 const LAB = {
   'NFC': ['nfc', ['NFC reader','Copy tag','Paste tag','Tag scanner','NDEF viewer','NDEF builder','Write text','Write URL','Write Wi-Fi','Write vCard','Write phone number','Write SMS','Write email','Write location','Write calendar event','Write app link','Write social profile','Write Bluetooth pairing','Write chat link','Write payment link','Tag cloner (NDEF)','Tag formatter','Tag eraser','Tag lock (read-only)','NTAG password protect','NTAG memory dump','NTAG counter','Originality signature check','Ultralight reader','ISO 15693 reader','FeliCa reader','APDU console','Tag type identifier','Tag capacity check','Tag speed test','Tag health test','Scan history','Saved tags','Tag templates','Batch writer','Tag diff','Tag inventory','Tag labels','Tap automation','Wi-Fi share card','Contact card','Pet chip reader','Library tag reader','Check-in tags','Tag scavenger hunt','Geocache tags','Business card designer','Tag QR twin']],
-  'Bluetooth': ['bluetooth', ['Device radar','BLE scanner','RSSI graph','Fox hunt','Proximity alarm','Tracker detector','iBeacon scanner','iBeacon broadcaster','Eddystone viewer','Advertisement decoder','GATT explorer','Characteristic read / write','Service UUID lookup','Company ID lookup','BLE serial terminal','Battery level reader','Heart-rate viewer','Device history','Signal heatmap','BLE logger']],
-  'Remote': ['remote', ['TV remote','Trackpad','Remote mouse','Remote keyboard','Presentation clicker','Media remote','Volume remote','Wake-on-LAN','SSH terminal','VNC viewer','RDP viewer','Home Assistant panel','MQTT dashboard','Webhook buttons','HTTP button board','Shortcuts runner','Camera shutter remote','Minecraft RCON console','Linux box macros','Serial over BLE','ESP32 control panel','Smart plug control','Light control (local)']],
-  'Network': ['radar', ['LAN scanner','Port scanner','Netcat','Service banner grabber','Bonjour browser','SSDP / UPnP finder','Ping sweep','Traceroute','DNS lookup','Reverse DNS','Whois','TLS inspector','HTTP header viewer','Wi-Fi info','Router finder','Latency monitor','Speed test','Bandwidth meter','Public IP','ASN lookup','Subnet calculator','MAC vendor lookup','Captive portal checker','Network map','MTU test','IPv6 checker','DNS leak test','CVE lookup']],
-  'Crypto & CTF': ['hash', ['Hash generator','Hash identifier','HMAC','Base converter','Base64','Base32','Hex viewer','Magic bytes identifier','File entropy','Strings extractor','Cipher lab','Caesar / ROT','XOR tool','Morse code','Binary text','URL encode','HTML entities','JWT decoder','Steganography hide','Steganography extract','EXIF viewer','QR decoder','Password strength','Passphrase generator','One-time pad','AES text encrypt','RSA keygen','Checksum verifier','UUID analyser','Timestamp decoder','Regex tester','CTF cheatsheets','Frequency analysis','Wordlist builder','Unicode confusables']],
-  'Signal': ['signal', ['Spectrum analyser','Spectrogram','Tone generator','DTMF generator','DTMF decoder','Morse flash','Sound level','Ultrasonic detector','Magnetometer graph','Metal detector','Accelerometer scope','Gyro scope','Barometer graph','GPS view','Light meter (lux)','Optical morse decoder','Audio scope','Frequency counter','Vibration lab']],
+  'Bluetooth': ['bluetooth', ['Device radar','BLE scanner','RSSI graph','Fox hunt','Proximity alarm','Tracker detector','Tracker alert log','iBeacon scanner','iBeacon broadcaster','Eddystone viewer','Advertisement decoder','GATT explorer','Characteristic read / write','Service UUID lookup','Company ID lookup','BLE serial terminal','Battery level reader','Heart-rate viewer','Device history','Signal heatmap','BLE logger']],
+  'Remote': ['remote', ['TV remote','Remote PC','Wake-on-LAN','SSH terminal','VNC viewer','RDP viewer','Home Assistant panel','MQTT dashboard','Webhook buttons','HTTP button board','Shortcuts runner','Camera shutter remote','Minecraft RCON console','Linux box macros','Serial over BLE','ESP32 control panel','Smart plug control','Light control (local)']],
+  'Share': ['link', ['Wireless Share','USB file access']],
+  'Network': ['radar', ['LAN scanner','Port scanner','Netcat','Service banner grabber','Bonjour browser','SSDP / UPnP finder','Ping sweep','Traceroute','DNS lookup','Reverse DNS','Whois','TLS inspector','Certificate inspector','HTTP header viewer','Email header analyser','Wi-Fi info','Router finder','Latency monitor','Speed test','Bandwidth meter','Public IP','ASN lookup','Subnet calculator','MAC vendor lookup','Captive portal checker','Network map','MTU test','IPv6 checker','DNS leak test','DoH/DoT tester','CVE lookup','Shodan lookup']],
+  'Crypto & CTF': ['hash', ['Hash generator','Hash identifier','HMAC','Base converter','Base64','Base32','Base58 / Base85','Hex viewer','Magic bytes identifier','File entropy','Strings extractor','Cipher lab','Cipher brute-forcer','Caesar / ROT','XOR tool','Morse code','Binary text','URL encode','HTML entities','JWT decoder','JWT builder','Bcrypt/Argon2 verifier','Steganography hide','Steganography extract','EXIF viewer','QR decoder','Password strength','Passphrase generator','One-time pad','AES text encrypt','RSA keygen','Checksum verifier','UUID analyser','Timestamp decoder','Regex tester','CTF cheatsheets','Frequency analysis','Wordlist builder','Unicode confusables','Packet capture viewer']],
+  'Signal': ['signal', ['Spectrum analyser','Spectrogram','Tone generator','DTMF generator','DTMF decoder','Morse flash','Sound level','Ultrasonic detector','Wi-Fi channel scanner','Magnetometer graph','Metal detector','Accelerometer scope','Gyro scope','Barometer graph','GPS view','Light meter (lux)','Optical morse decoder','Audio scope','Frequency counter','Vibration lab']],
   'Modules': ['chip', ['Connect module','ESP32 BLE bridge','Flipper Zero companion','Sub-GHz via module','Infrared via module','Wi-Fi scan via module','Serial terminal','GPIO panel','Logic analyser viewer','USB-C serial','Pairing manager','Module log recorder','Script runner']],
 };
-const AI_TOOLS = {
-  'Chat': ['chat', ['Chat','Persona chats','Study buddy','Interview practice','Debate partner','Language tutor','Rubber-duck debugger','Brainstormer','Socratic tutor']],
-  'Writing': ['edit', ['Rewrite','Proofread','Tone changer','Shorten / expand','Summarise','Email drafter','Reply suggester','Cover letter','Social post','Headline generator','Story starter','Poem','Product description','Blog outline','Meeting minutes','Translate','ELI5','Name generator','Bio writer','Speech writer','Caption writer']],
-  'Code': ['code', ['Explain code','Fix bug','Write function','Refactor','Add comments','Write tests','Convert language','Regex from description','SQL from description','Shell from description','Commit message','Code review','Error explainer','Docs generator','Profound bridge']],
-  'Documents': ['note', ['Chat with PDF','Chat with notes','Summarise PDF','Extract tables','Extract action items','Flashcards from notes','Quiz generator','Compare documents','Receipt extractor','Resume reviewer']],
-  'Vision': ['eye', ['Describe image','OCR','Image Q&A','Alt-text writer','Handwriting to text','Math from photo','Screenshot explainer','Object counter']],
-  'Speech': ['mic', ['Transcribe','Live captions','Voice notes to notes','Meeting transcriber','Text-to-speech','Voice chat','Podcast summariser']],
-  'Image gen': ['palette', ['Text to image','Image to image','Upscale','Inpaint','Avatar maker','Icon generator','Wallpaper generator']],
-  'Data': ['chart', ['CSV chat','Chart suggester','SQL helper','Data cleaner','Sentiment','Entity extraction','Keyword extraction','Topic clustering','Semantic search']],
-  'Planner': ['cal', ['Task breakdown','Daily plan','Priority sorter','Meeting agenda','Weekly review','Habit coach','Decision helper','Study schedule','Email triage','Smart reminders']],
-  'Agents': ['cpu', ['Natural-language actions','Chain-of-tools agent','Batch processor','Prompt library','Prompt tester','Model compare','Token counter','Memory manager']],
-};
-const DATA = { tools: TOOLS, lab: LAB, ai: AI_TOOLS };
-const HUE = { tools: 268, lab: 286, ai: 302, sub: 252 };
-const IMAP = { 'Calculator': 'calc', 'Timer': 'timer', 'Notes': 'note', 'To-do': 'check', 'World clock': 'clock', 'Dice': 'dice', 'Coin flip': 'coin', 'Weather': 'sun', 'QR scanner': 'qr', 'QR generator': 'qr', 'NDEF builder': 'tag', 'Remote mouse': 'mouse', 'Trackpad': 'mouse', 'Remote keyboard': 'keyboard', 'SSH terminal': 'terminal', 'Device radar': 'radar', 'Password generator': 'key', 'Tone generator': 'wave', 'DTMF generator': 'dpad', 'Wake-on-LAN': 'power', 'Hex viewer': 'hexa', 'Cipher lab': 'lock', 'Hash identifier': 'hash', 'TV remote': 'screen', 'Connect module': 'link', 'Flipper Zero companion': 'chip', 'Compass': 'sensor', 'Wi-Fi info': 'wifi', 'Public IP': 'globe', 'Speed test': 'bolt', 'Flashlight': 'sun', 'Voice recorder': 'mic', 'Magnifier': 'search', 'Unit converter': 'calc' };
-const MODELS = [
-  ['Small chat 1B', 'Q4 · 0.8 GB', 'Fast, any recent iPhone', 1],
-  ['Chat 3B', 'Q4 · 2.0 GB', 'Better answers, 6 GB RAM+', 0],
-  ['Code 1.5B', 'Q4 · 1.1 GB', 'Profound coding assistant', 0],
-  ['Vision 2B', 'Q4 · 1.7 GB', 'Describe images, OCR', 0],
-  ['Speech (Whisper-class)', 'Q5 · 0.5 GB', 'Offline transcription', 0],
-  ['Embeddings', 'Q8 · 0.1 GB', 'Semantic search over Uirlis', 1],
-];
-const REPOS = [
-  ['profound', 'ai', 'Local AI coding app', 'Embedded as the AI → Code section', 'ready'],
-  ['karrot', 'globe', 'Privacy browser with Tor', 'Tor via embedded client; iOS needs WebKit', 'partial'],
-  ['SimplePythonTemplates', 'code', 'Python starter templates', 'Learn Python viewer + runner', 'ready'],
-  ['paprika-launcher', 'game', 'Minecraft launcher', 'Companion: server status & notes (cannot run on iOS)', 'companion'],
-  ['Drivekraft', 'db', 'Minecraft worlds on USB/server', 'Companion: world list & backups over LAN', 'companion'],
-  ['interstellar', 'down', 'Linux app installer wizard', 'Companion: browse catalogue, send installs via SSH', 'companion'],
-  ['devium-linux', 'terminal', 'Arch-based dev OS', 'Info page, release notes, SSH helper', 'companion'],
-  ['KDElite', 'screen', 'Lightweight KDE', 'Info page and theme gallery', 'companion'],
-  ['archpill', 'pin', 'Dynamic island for Arch', 'Theme gallery, remote config', 'companion'],
-  ['linux-magnify', 'search', 'macOS-style dock magnify', 'Remote settings via SSH', 'companion'],
-];
+const DATA = { lab: LAB };
+const HUE = { lab: 286 };
+const IMAP = { 'NDEF builder': 'tag', 'Device radar': 'radar', 'Wake-on-LAN': 'power', 'Hex viewer': 'hexa', 'Cipher lab': 'lock', 'Cipher brute-forcer': 'key', 'Hash identifier': 'hash', 'TV remote': 'screen', 'Remote PC': 'mouse', 'Connect module': 'link', 'Flipper Zero companion': 'chip', 'Wi-Fi info': 'wifi', 'Public IP': 'globe', 'Speed test': 'bolt', 'Netcat': 'terminal', 'JWT builder': 'code', 'Bcrypt/Argon2 verifier': 'lock', 'Packet capture viewer': 'radar', 'Base58 / Base85': 'hash', 'Certificate inspector': 'shield', 'Email header analyser': 'note', 'Shodan lookup': 'globe', 'DoH/DoT tester': 'shield', 'Tracker alert log': 'bluetooth', 'Wi-Fi channel scanner': 'wifi', 'Wireless Share': 'link', 'USB file access': 'folder' };
+
 /* ---------- registry: everything that can be a home tile ---------- */
 const REG = {};
 const reg = (id, name, icon, hue, open, live) => (REG[id] = { id, name, icon, hue, open, live });
-[
-  ['sec:tools', 'Tools', 'tools', 'tools', () => go({ tab: 'tools' })],
-  ['sec:lab', 'Lab', 'lab', 'lab', () => go({ tab: 'lab' })],
-  ['sec:ai', 'AI', 'ai', 'ai', () => go({ tab: 'ai' })],
-  ['sec:sub', 'Sub-apps', 'apps', 'sub', () => go({ tab: 'sub' })],
-  ['sec:chat', 'AI Chat', 'chat', 'ai', () => go({ tab: 'ai', sub: 'chat' })],
-].forEach(([id, n, i, hk, o]) => reg(id, n, i, HUE[hk], o));
-const PFX = { tools: 't', lab: 'l', ai: 'a' };
-for (const kind of ['tools', 'lab', 'ai'])
+reg('sec:lab', 'Lab', 'lab', HUE.lab, () => go({ tab: 'lab' }));
+const PFX = { lab: 'l' };
+for (const kind of ['lab'])
   Object.entries(DATA[kind]).forEach(([cat, [icon, list]]) =>
-    list.forEach((n) => { const id = `${PFX[kind]}:${n}`; if (!REG[id]) reg(id, (kind === 'ai' ? 'AI ' : '') + n, IMAP[n] || icon, HUE[kind], () => go({ tab: kind, sub: 'tool', name: n })); }));
-reg('w:clock', 'Clock', 'clock', HUE.tools, () => go({ tab: 'tools', sub: 'tool', name: 'Timer' }),
-  () => `<div class="big">${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div><div class="live">${new Date().toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'short' })}</div>`);
-reg('w:todo', 'Next to-do', 'check', HUE.tools, () => go({ tab: 'tools', sub: 'tool', name: 'To-do' }),
-  () => { const t = S.todos.filter((x) => !x.d); return t.length ? `<div class="live"><b style="color:var(--text)">${esc(t[0].t)}</b><br>${t.length} open</div>` : '<div class="live">All clear</div>'; });
-reg('w:notes', 'Notes', 'note', HUE.lab, () => go({ tab: 'tools', sub: 'tool', name: 'Notes' }),
-  () => `<div class="live">${esc((S.notes || '').slice(0, 80)) || 'Tap to write…'}</div>`);
+    list.forEach((n) => { const id = `${PFX[kind]}:${n}`; if (!REG[id]) reg(id, n, IMAP[n] || icon, HUE[kind], () => go({ tab: kind, sub: 'tool', name: n })); }));
 
 /* ---------- state ---------- */
-const KEY = 'uirlis.v2';
+const KEY = 'uirlis.v3';
 const mk = (ids) => ids.map((id) => ({ id, size: 1 }));
 const DEFAULT = () => ({
-  theme: 0, custom: '', layout: 'grid', wall: 0, radius: 24, active: 0, todos: [], notes: '',
+  theme: 0, custom: '', layout: 'grid', wall: 0, radius: 24, active: 0, chargeBannerSeen: false,
   screens: [
-    { name: 'Main', tiles: [{ id: 'w:clock', size: 4 }, { id: 'w:todo', size: 2 }, { id: 'w:notes', size: 2 }, ...mk(['sec:lab', 'sec:tools', 'sec:ai', 'sec:sub', 'l:NFC reader', 'l:Device radar', 'l:TV remote', 't:Calculator', 'sec:chat', 't:Timer'])] },
-    { name: 'Lab', tiles: mk(['l:NFC reader', 'l:Copy tag', 'l:NDEF builder', 'l:Device radar', 'l:TV remote', 'l:Trackpad', 'l:LAN scanner', 'l:Netcat', 'l:Hash identifier', 'l:Cipher lab', 'l:Tone generator', 'l:DTMF generator', 'l:Hex viewer', 'l:Connect module']) },
-    { name: 'Dev', tiles: mk(['t:JSON formatter', 't:Base64', 't:UUID generator', 't:Password generator', 't:Regex tester', 't:Hash generator', 't:Timestamp converter', 'a:Explain code']) },
+    { name: 'Main', tiles: mk(['sec:lab', 'l:NFC reader', 'l:Copy tag', 'l:Device radar', 'l:Remote PC', 'l:TV remote', 'l:LAN scanner', 'l:Netcat', 'l:Wireless Share', 'l:Cipher lab', 'l:Hash identifier', 'l:Wake-on-LAN']) },
+    { name: 'Network', tiles: mk(['l:LAN scanner', 'l:Port scanner', 'l:Netcat', 'l:Whois', 'l:DNS lookup', 'l:CVE lookup', 'l:Certificate inspector', 'l:Shodan lookup']) },
+    { name: 'Crypto', tiles: mk(['l:Cipher lab', 'l:Hash identifier', 'l:Hex viewer', 'l:JWT builder', 'l:Steganography hide', 'l:Wordlist builder']) },
   ],
 });
 let S; try { S = JSON.parse(localStorage.getItem(KEY)) || DEFAULT(); } catch { S = DEFAULT(); }
@@ -120,8 +65,26 @@ function sheet(html) { $('#sheet').innerHTML = html; $('#phone').classList.add('
 function closeSheet() { $('#phone').classList.remove('show'); $('#sheetBack').onclick = () => closeSheet(); }
 const _sb = () => closeSheet();
 $('#sheetBack').onclick = _sb;
-const SUBTITLE = { chat: 'AI Chat', models: 'Models', repos: 'GitHub apps' };
-const TABS = [['home', 'home', 'Home'], ['tools', 'tools', 'Tools'], ['lab', 'lab', 'Lab'], ['ai', 'ai', 'AI'], ['sub', 'apps', 'Sub-apps']];
+const SUBTITLE = {};
+const TABS = [['home', 'home', 'Home'], ['lab', 'lab', 'Lab']];
+
+/* ---------- companion-app prompt: shown when charging starts, or inside Remote PC with nothing paired ---------- */
+const COMPANION_URL = 'https://github.com/yeeboein/Uirlis';
+const openCompanionLink = () => { try { window.open(COMPANION_URL, '_blank'); } catch { location.href = COMPANION_URL; } };
+function maybeShowChargeBanner() {
+  if (S.chargeBannerSeen) return;
+  navigator.getBattery?.().then((b) => {
+    const show = () => { if (b.charging && !S.chargeBannerSeen) { S.chargeBannerSeen = true; save(); chargeBanner(); } };
+    if (b.charging) show(); else b.addEventListener('chargingchange', show, { once: true });
+  }).catch(() => {});
+}
+function chargeBanner() {
+  const bn = h(`<div class="charge-banner glass"><div class="ri">${ic('link', 19)}</div><div class="rt"><b>Connected</b><span>Set up computer control?</span></div><button class="btn sm" id="cbGo">Get app</button><button class="dim" id="cbX">${ic('close', 16)}</button></div>`);
+  $('#phone').append(bn);
+  $('#cbGo', bn).onclick = () => { openCompanionLink(); bn.remove(); };
+  $('#cbX', bn).onclick = () => bn.remove();
+  setTimeout(() => bn.remove(), 9000);
+}
 
 function render() {
   applyTheme();
@@ -141,7 +104,7 @@ function render() {
   $('#tabs').innerHTML = TABS.map(([k, i, l]) => `<button class="tab ${route.tab === k ? 'on' : ''}" data-t="${k}">${ic(i, 21)}<span>${l}</span></button>`).join('');
   $('#tabs').querySelectorAll('.tab').forEach((b) => (b.onclick = () => tab(b.dataset.t)));
   view.innerHTML = ''; view.scrollTop = 0; view.className = '';
-  ({ home: vHome, tools: vSection, lab: vSection, ai: vAI, sub: vSub }[route.tab])(view);
+  ({ home: vHome, lab: vSection }[route.tab])(view);
 }
 
 /* ---------- home ---------- */
@@ -201,8 +164,8 @@ function dragify(el, grid, sc) {
   });
 }
 function addTiles() {
-  const groups = { 'Sections and sub-apps': Object.keys(REG).filter((i) => i.startsWith('sec:')), 'Widgets': ['w:clock', 'w:todo', 'w:notes'] };
-  for (const kind of ['lab', 'tools', 'ai']) Object.entries(DATA[kind]).forEach(([c, [, l]]) => (groups[`${kind === 'tools' ? 'Tools' : kind === 'lab' ? 'Lab' : 'AI'} / ${c}`] = l.map((n) => `${PFX[kind]}:${n}`)));
+  const groups = { 'Shortcuts': ['sec:lab'] };
+  Object.entries(LAB).forEach(([c, [, l]]) => (groups['Lab / ' + c] = l.map((n) => 'l:' + n)));
   sheet(`<h2>Add to this screen</h2><input id="q" placeholder="Search ${Object.keys(REG).length} items" class="search"><div id="res"></div>`);
   const draw = () => {
     const q = $('#q').value.toLowerCase(); let out = '';
@@ -240,7 +203,7 @@ function customise() {
   $('#rst').onclick = async () => { if (await confirmBox('Reset all home screens and theme?')) { S = DEFAULT(); save(); closeSheet(); render(); } };
 }
 
-/* ---------- tools + lab ---------- */
+/* ---------- lab ---------- */
 function rowEl(kind, n, icon, sub) {
   const r = h(`<button class="row glass" style="--h:${HUE[kind]}"><span class="ri">${ic(icon, 19)}</span><span class="rt"><b>${esc(n)}${status(kind, n)}</b><span>${esc(sub)}</span></span><span class="chev">${ic('chev', 18)}</span></button>`);
   if (status(kind, n).includes('Soon')) r.style.opacity = .55;
@@ -248,7 +211,7 @@ function rowEl(kind, n, icon, sub) {
 }
 function catGrid(v, kind) {
   const cats = DATA[kind];
-  const q = h(`<input class="search" placeholder="Search all ${kind === 'ai' ? 'AI tools' : kind === 'lab' ? 'lab tools' : 'tools'}">`); v.append(q);
+  const q = h(`<input class="search" placeholder="Search all lab tools">`); v.append(q);
   const body = h('<div></div>'); v.append(body);
   const draw = () => {
     const s = q.value.toLowerCase().trim(); body.innerHTML = '';
@@ -264,99 +227,35 @@ function catGrid(v, kind) {
   q.oninput = draw; draw();
 }
 function vSection(v) {
-  const kind = route.tab;
-  if (route.sub === 'cat') { const [i, l] = DATA[kind][route.cat]; [...l].sort((a, b) => (isWorking(kind, b) - isWorking(kind, a))).forEach((n) => v.append(rowEl(kind, n, IMAP[n] || i, route.cat))); return; }
+  const kind = 'lab';
+  if (route.sub === 'cat') { const [i, l] = LAB[route.cat]; [...l].sort((a, b) => (isWorking(kind, b) - isWorking(kind, a))).forEach((n) => v.append(rowEl(kind, n, IMAP[n] || i, route.cat))); return; }
   if (route.sub === 'tool') return runTool(v, route.name, kind);
-  const total = Object.values(DATA[kind]).reduce((a, [, l]) => a + l.length, 0);
-  if (kind === 'lab') {
-    v.append(h(`<div class="card glass hero"><h3>${ic('lab', 20)} Uirlis Lab</h3><div class="dim small">A pocket multitool for tags, radios and networks. Built for gear you own or have permission to test. ${Object.values(LAB).reduce((a, [, l]) => a + l.filter((n) => isWorking('lab', n)).length, 0)} of ${total} tools work today.</div></div>`));
-    const q = h('<div class="rgrid"></div>');
-    [['nfc', 'NFC reader'], ['radar', 'Device radar'], ['remote', 'TV remote'], ['hash', 'Cipher lab']].forEach(([i, n]) => { const b = h(`<button class="glass">${ic(i, 24)}</button>`); b.title = n; b.onclick = () => go({ tab: 'lab', sub: 'tool', name: n }); q.append(b); });
-    v.append(q, h('<div style="height:14px"></div>'));
-  } else v.append(h(`<div class="dim small" style="margin:0 2px 12px">${Object.values(TOOLS).reduce((a, [, l]) => a + l.filter((n) => isWorking('tools', n)).length, 0)} of ${total} tools work today. Pin any of them to Home from its page.</div>`));
+  const total = Object.values(LAB).reduce((a, [, l]) => a + l.length, 0);
+  v.append(h(`<div class="card glass hero"><h3>${ic('lab', 20)} Uirlis Lab</h3><div class="dim small">A pocket multitool for tags, radios, networks and the computers you own. Built for gear you own or have permission to test. ${Object.values(LAB).reduce((a, [, l]) => a + l.filter((n) => isWorking('lab', n)).length, 0)} of ${total} tools work today.</div></div>`));
+  const q = h('<div class="rgrid"></div>');
+  [['nfc', 'NFC reader'], ['radar', 'Device radar'], ['mouse', 'Remote PC'], ['screen', 'TV remote'], ['lock', 'Cipher lab'], ['terminal', 'Netcat']].forEach(([i, n]) => { const b = h(`<button class="glass">${ic(i, 24)}</button>`); b.title = n; b.onclick = () => go({ tab: 'lab', sub: 'tool', name: n }); q.append(b); });
+  v.append(q, h('<div style="height:14px"></div>'));
   catGrid(v, kind);
-  if (kind === 'lab') v.append(h(`<div style="margin-top:12px">${warnNote('iPhone hardware can’t emulate NFC cards, transmit infrared or sub-GHz, or put Wi-Fi in monitor mode. Those tools unlock with a Module (ESP32, Flipper Zero or a Uirlis dongle) over Bluetooth or USB-C.')}</div>`));
+  v.append(h(`<div style="margin-top:12px">${warnNote('iPhone hardware can’t emulate NFC cards, transmit infrared or sub-GHz, or put Wi-Fi in monitor mode. Those tools unlock with a Module (ESP32, Flipper Zero or a Uirlis dongle) over Bluetooth or USB-C.')}</div>`));
 }
 const IMPL = {};
 function runTool(v, name, kind) {
   const f = IMPL[name];
   if (f) return f(v);
-  const cat = Object.entries(DATA[kind] || TOOLS).find(([, [, l]]) => l.includes(name));
-  v.append(h(`<div class="card glass hero"><h3>${ic(IMAP[name] || (cat ? cat[1][0] : 'tools'), 20)} ${esc(name)}</h3><div class="dim small">Not built yet. It is on the list. Tools without the Soon tag in each menu work today.</div></div>`));
+  const cat = Object.entries(LAB).find(([, [, l]]) => l.includes(name));
+  v.append(h(`<div class="card glass hero"><h3>${ic(IMAP[name] || (cat ? cat[1][0] : 'lab'), 20)} ${esc(name)}</h3><div class="dim small">Not built yet. It is on the list. Tools without the Soon tag in each menu work today.</div></div>`));
   const pin = h(`<button class="btn full">${ic('pin', 18)} Pin to Home</button>`);
-  pin.onclick = () => { S.screens[S.active].tiles.push({ id: `${PFX[kind] || 't'}:${name}`, size: 1 }); save(); toast('Pinned to ' + S.screens[S.active].name); };
+  pin.onclick = () => { S.screens[S.active].tiles.push({ id: `${PFX[kind] || 'l'}:${name}`, size: 1 }); save(); toast('Pinned to ' + S.screens[S.active].name); };
   v.append(pin);
-  if (kind === 'lab' && cat && ['NFC', 'Bluetooth', 'Remote', 'Modules'].includes(cat[0])) v.append(h(`<div style="margin-top:12px">${warnNote('This needs direct hardware access (NFC, Bluetooth). NFC needs a paid Apple developer account to ship, and Bluetooth is planned. Some of it will come through a connected Module.')}</div>`));
+  if (cat && ['NFC', 'Bluetooth', 'Remote', 'Modules'].includes(cat[0])) v.append(h(`<div style="margin-top:12px">${warnNote('This needs direct hardware access (NFC, Bluetooth). Some of it will come through a connected Module.')}</div>`));
 }
 const alias = (names, src) => names.forEach((n) => (IMPL[n] = IMPL[src]));
-
-/* --- everyday tools --- */
-IMPL['Notes'] = (v) => { const t = h('<textarea style="min-height:60vh" placeholder="Start typing. Saved on this device."></textarea>'); t.value = S.notes || ''; t.oninput = () => { S.notes = t.value; save(); }; v.append(t); };
-IMPL['To-do'] = (v) => {
-  const inp = h(`<div class="flex"><input placeholder="Add a task"><button class="btn" style="flex:0">${ic('plus', 18)}</button></div>`);
-  const list = h('<div style="margin-top:14px"></div>'); v.append(inp, list);
-  const draw = () => { list.innerHTML = ''; S.todos.forEach((t, i) => { const r = h(`<div class="todo glass ${t.d ? 'done' : ''}"><input type="checkbox" ${t.d ? 'checked' : ''}><span>${esc(t.t)}</span><button class="dim">${ic('close', 17)}</button></div>`); r.children[0].onchange = (e) => { t.d = e.target.checked; save(); draw(); }; r.children[2].onclick = () => { S.todos.splice(i, 1); save(); draw(); }; list.append(r); }); if (!S.todos.length) list.append(h('<div class="hint">Nothing here yet</div>')); };
-  const add = () => { const i = inp.children[0]; if (i.value.trim()) { S.todos.unshift({ t: i.value.trim(), d: 0 }); i.value = ''; save(); draw(); } };
-  inp.children[1].onclick = add; inp.children[0].onkeydown = (e) => e.key === 'Enter' && add(); draw();
-};
-const UNITS = { km: 1000, m: 1, cm: .01, mm: .001, mi: 1609.344, miles: 1609.344, mile: 1609.344, ft: .3048, feet: .3048, in: .0254, inch: .0254, yd: .9144, kg: 1, g: .001, lb: .45359237, lbs: .45359237, oz: .0283495 };
-function calc(s) {
-  s = s.trim().toLowerCase(); if (!s) return '';
-  let m;
-  if ((m = s.match(/^([\d.]+)\s*%\s*of\s*([\d.]+)$/))) return String(+m[1] * +m[2] / 100);
-  if ((m = s.match(/^(-?[\d.]+)\s*(\w+)\s*(?:in|to)\s*(\w+)$/))) {
-    const [, n, a, b] = m;
-    if (['c', 'f'].includes(a) && ['c', 'f'].includes(b)) return a === 'c' ? (n * 9 / 5 + 32).toFixed(2) + ' F' : ((n - 32) * 5 / 9).toFixed(2) + ' C';
-    if (UNITS[a] && UNITS[b]) return +(n * UNITS[a] / UNITS[b]).toPrecision(8) + ' ' + b;
-  }
-  if (!/^[\d+\-*/().%^\s]+$/.test(s)) return 'Error';
-  try { const r = Function('"use strict";return (' + s.replace(/\^/g, '**') + ')')(); return Number.isFinite(r) ? String(+r.toPrecision(12)) : 'Error'; } catch { return 'Error'; }
-}
-IMPL['Calculator'] = (v) => {
-  const inp = h('<input placeholder="5 km in miles, 20% of 340, (2+3)*4" autocapitalize="off">'); const out = h('<div class="big-out">0</div>');
-  const keys = h('<div class="keys"></div>');
-  '7 8 9 / 4 5 6 * 1 2 3 - 0 . = +'.split(' ').forEach((k) => { const b = h(`<button class="glass ${'/*-+='.includes(k) ? 'op' : ''}">${k}</button>`); b.onclick = () => { if (k !== '=') inp.value += k; out.textContent = calc(inp.value) || '0'; }; keys.append(b); });
-  const clr = h('<button class="btn alt full" style="margin-top:10px">Clear</button>'); clr.onclick = () => { inp.value = ''; out.textContent = '0'; };
-  inp.oninput = () => (out.textContent = calc(inp.value) || '0');
-  v.append(inp, out, keys, clr);
-};
-alias(['Unit converter', 'Scientific calc', 'Percentage'], 'Calculator');
-IMPL['Timer'] = (v) => {
-  let left = 300, iv = null, run = false;
-  const disp = h('<div class="timer">05:00</div>'); const set = h('<input type="number" value="5" min="1" placeholder="Minutes">');
-  const fmt = (s) => String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
-  const btn = h('<button class="btn full" style="margin-top:14px">Start</button>');
-  set.oninput = () => { if (!run) { left = Math.max(1, +set.value || 1) * 60; disp.textContent = fmt(left); } };
-  btn.onclick = () => { run = !run; btn.textContent = run ? 'Pause' : 'Start'; if (run) iv = setInterval(() => { left--; disp.textContent = fmt(Math.max(left, 0)); if (left <= 0) { clearInterval(iv); run = false; btn.textContent = 'Start'; toast('Time is up'); navigator.vibrate?.(300); } }, 1000); else clearInterval(iv); };
-  cleanup = () => clearInterval(iv);
-  v.append(disp, set, btn);
-};
-alias(['Pomodoro', 'Stopwatch', 'Interval timer', 'Meditation timer'], 'Timer');
-IMPL['Case converter'] = (v) => {
-  const t = h('<textarea placeholder="Type or paste text"></textarea>'); const row = h('<div class="chips" style="margin-top:12px"></div>');
-  const m = { UPPER: (s) => s.toUpperCase(), lower: (s) => s.toLowerCase(), 'Title Case': (s) => s.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase()), snake_case: (s) => s.trim().toLowerCase().replace(/\W+/g, '_'), 'kebab-case': (s) => s.trim().toLowerCase().replace(/\W+/g, '-'), camelCase: (s) => s.trim().toLowerCase().replace(/\W+(.)/g, (_, c) => c.toUpperCase()) };
-  Object.entries(m).forEach(([k, f]) => { const b = h(`<button class="chip glass">${k}</button>`); b.onclick = () => (t.value = f(t.value)); row.append(b); });
-  v.append(t, row);
-};
-IMPL['Word count'] = (v) => { const t = h('<textarea placeholder="Paste text"></textarea>'); const o = h('<div class="card glass" style="margin-top:12px"></div>'); const u = () => { const s = t.value.trim(), n = s ? s.split(/\s+/).length : 0; o.innerHTML = `<b>${n}</b> words, <b>${t.value.length}</b> characters, about <b>${Math.max(1, Math.round(n / 220))}</b> min read`; }; t.oninput = u; u(); v.append(t, o); };
 const io = (v, ph, fn) => {
   const i = h(`<textarea placeholder="${ph}"></textarea>`); const o = h('<div class="pre glass" style="margin-top:12px"></div>');
   const u = () => { try { o.textContent = fn(i.value); } catch (e) { o.textContent = 'Error: ' + e.message; } };
   i.oninput = u; v.append(i, o);
   const c = h(`<button class="btn alt full" style="margin-top:12px">${ic('copy', 17)} Copy result</button>`); c.onclick = () => { navigator.clipboard?.writeText(o.textContent); toast('Copied'); }; v.append(c); u();
 };
-IMPL['JSON formatter'] = (v) => io(v, '{"paste":"json"}', (s) => (s.trim() ? JSON.stringify(JSON.parse(s), null, 2) : ''));
-IMPL['Base64'] = (v) => io(v, 'Text to Base64, or paste Base64 to decode', (s) => { if (!s) return ''; try { if (/^[A-Za-z0-9+/=\s]+$/.test(s) && s.length % 4 === 0) return decodeURIComponent(escape(atob(s.trim()))); } catch {} return btoa(unescape(encodeURIComponent(s))); });
-IMPL['URL encode'] = (v) => io(v, 'Text or URL', (s) => (s.includes('%') ? decodeURIComponent(s) : encodeURIComponent(s)));
-IMPL['Timestamp converter'] = (v) => io(v, 'Unix seconds/ms or a date', (s) => { s = s.trim(); if (!s) return new Date().toISOString() + '\n' + Math.floor(Date.now() / 1000); const d = /^\d+$/.test(s) ? new Date(s.length > 11 ? +s : s * 1000) : new Date(s); return isNaN(d) ? 'Invalid' : d.toISOString() + '\n' + Math.floor(d / 1000); });
-alias(['Timestamp decoder'], 'Timestamp converter'); alias(['Base32'], 'Base64');
-IMPL['Hash generator'] = (v) => { const i = h('<textarea placeholder="Text to hash (SHA-256)"></textarea>'); const o = h('<div class="pre glass" style="margin-top:12px"></div>'); i.oninput = async () => { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(i.value)); o.textContent = [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join(''); }; v.append(i, o); };
-IMPL['UUID generator'] = (v) => { const o = h('<div class="pre glass"></div>'); const b = h('<button class="btn full" style="margin-top:12px">Generate</button>'); const g = () => (o.textContent = Array.from({ length: 5 }, () => crypto.randomUUID()).join('\n')); b.onclick = g; g(); v.append(o, b); };
-IMPL['Password generator'] = (v) => { const len = h('<input type="range" min="8" max="64" value="20">'); const o = h('<div class="pre glass" style="margin:12px 0"></div>'); const g = () => { const cs = 'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789!@#$%^&*-_'; const a = crypto.getRandomValues(new Uint32Array(+len.value)); o.textContent = [...a].map((x) => cs[x % cs.length]).join(''); }; len.oninput = g; const b = h('<button class="btn full">Regenerate</button>'); b.onclick = g; g(); v.append(len, o, b); };
-IMPL['Dice'] = (v) => { const o = h('<div class="timer">?</div>'); const row = h('<div class="chips" style="justify-content:center"></div>'); [4, 6, 8, 10, 12, 20, 100].forEach((n) => { const b = h(`<button class="chip glass">d${n}</button>`); b.onclick = () => (o.textContent = 1 + Math.floor(Math.random() * n)); row.append(b); }); v.append(o, row); };
-IMPL['Coin flip'] = (v) => { const o = h('<div class="timer">?</div>'); const b = h('<button class="btn full">Flip</button>'); b.onclick = () => (o.textContent = Math.random() < .5 ? 'Heads' : 'Tails'); v.append(o, b); };
-IMPL['Tip calculator'] = (v) => { const a = h('<input type="number" placeholder="Bill amount">'), p = h('<input type="number" value="15" placeholder="Tip %">'), n = h('<input type="number" value="1" min="1" placeholder="People">'); const o = h('<div class="card glass"></div>'); const u = () => { const bill = +a.value || 0, tip = bill * (+p.value || 0) / 100, tot = bill + tip; o.innerHTML = `Tip <b>${tip.toFixed(2)}</b>, total <b>${tot.toFixed(2)}</b><br>Each (${n.value || 1}): <b>${(tot / (+n.value || 1)).toFixed(2)}</b>`; }; [a, p, n].forEach((e) => (e.oninput = u)); u(); const w = h('<div class="stack"></div>'); w.append(a, p, n, o); v.append(w); };
-IMPL['World clock'] = (v) => { const z = ['Europe/Dublin', 'America/New_York', 'America/Los_Angeles', 'Asia/Tokyo', 'Australia/Sydney', 'Asia/Kolkata']; const l = h('<div></div>'); const u = () => (l.innerHTML = z.map((t) => `<div class="row glass" style="--h:${HUE.tools}"><span class="ri">${ic('clock', 19)}</span><span class="rt"><b>${t.split('/')[1].replace('_', ' ')}</b><span>${t}</span></span><b>${new Date().toLocaleTimeString([], { timeZone: t, hour: '2-digit', minute: '2-digit' })}</b></div>`).join('')); u(); const iv = setInterval(u, 5000); cleanup = () => clearInterval(iv); v.append(l); };
 
 /* --- lab: NFC --- */
 const kv = (o) => `<div class="kv">${Object.entries(o).map(([k, x]) => `<b>${k}</b><span>${esc(x)}</span>`).join('')}</div>`;
@@ -406,38 +305,6 @@ IMPL['Device radar'] = (v) => {
 };
 alias(['BLE scanner', 'Fox hunt', 'Tracker detector', 'iBeacon scanner', 'RSSI graph', 'Proximity alarm', 'Signal heatmap'], 'Device radar');
 
-/* --- lab: remotes --- */
-const rbtn = (i, label, cls = '') => { const b = h(`<button class="glass ${cls}" title="${label}">${ic(i, 22)}</button>`); b.onclick = () => toast(label); return b; };
-IMPL['TV remote'] = (v) => {
-  const top = h('<div class="rgrid" style="grid-template-columns:repeat(3,1fr)"></div>'); top.append(rbtn('power', 'Power'), rbtn('back', 'Back'), rbtn('home', 'Home'));
-  const dp = h(`<div class="dpad glass"><button class="u">${ic('chev', 26).replace('<svg ', '<svg style="transform:rotate(-90deg)" ')}</button><button class="d">${ic('chev', 26).replace('<svg ', '<svg style="transform:rotate(90deg)" ')}</button><button class="l">${ic('back', 26)}</button><button class="r">${ic('chev', 26)}</button><button class="ok glass">OK</button></div>`);
-  dp.querySelectorAll('button').forEach((b) => (b.onclick = () => toast(b.className.includes('ok') ? 'OK' : 'Move')));
-  const mid = h('<div class="rgrid"></div>'); mid.append(rbtn('prev', 'Rewind'), rbtn('play', 'Play / pause'), rbtn('next', 'Forward'), rbtn('mute', 'Mute'));
-  const vol = h('<div class="rgrid" style="grid-template-columns:1fr 1fr"></div>'); vol.append(rbtn('vol', 'Volume up'), rbtn('minus', 'Volume down'));
-  v.append(top, dp, mid, vol, h(`<div style="margin-top:14px">${warnNote('Preview of the UI. Real control talks to Roku, Android TV and other sets on your own Wi-Fi via their local APIs.')}</div>`));
-};
-alias(['Media remote', 'Volume remote', 'Cast to TV'], 'TV remote');
-IMPL['Trackpad'] = (v) => {
-  const pad = h(`<div class="pad glass">${ic('mouse', 34)}<div id="rd" class="mono">Drag to move the pointer</div></div>`);
-  let last = null, tot = 0;
-  pad.onpointerdown = (e) => { last = [e.clientX, e.clientY]; pad.setPointerCapture(e.pointerId); };
-  pad.onpointermove = (e) => { if (!last) return; const dx = Math.round(e.clientX - last[0]), dy = Math.round(e.clientY - last[1]); last = [e.clientX, e.clientY]; tot++; $('#rd', pad).textContent = `dx ${dx}  dy ${dy}`; };
-  pad.onpointerup = () => (last = null);
-  const bt = h('<div class="flex"></div>'); [['Left click', 'mouse'], ['Right click', 'mouse'], ['Scroll', 'list']].forEach(([l, i]) => { const b = h(`<button class="btn alt">${ic(i, 18)} ${l}</button>`); b.onclick = () => toast(l); bt.append(b); });
-  const k = h('<input style="margin-top:12px" placeholder="Type here to send keystrokes">');
-  v.append(pad, bt, k, h(`<div style="margin-top:14px">${warnNote('Needs the small Uirlis receiver running on your computer (Windows, macOS or Linux), reached over your local network.')}</div>`));
-};
-alias(['Remote mouse', 'Remote keyboard'], 'Trackpad');
-IMPL['Presentation clicker'] = (v) => {
-  const t = h('<div class="timer">00:00</div>'); let s = 0; const iv = setInterval(() => { s++; t.textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }, 1000); cleanup = () => clearInterval(iv);
-  const g = h('<div class="flex"></div>'); [['prev', 'Previous slide'], ['next', 'Next slide']].forEach(([i, l]) => { const b = h(`<button class="big-btn glass">${ic(i, 34)}<span>${l.split(' ')[0]}</span></button>`); b.onclick = () => toast(l); g.append(b); });
-  v.append(t, g, h(`<div style="margin-top:14px">${warnNote('Controls slides on a computer running the Uirlis receiver, or any app with local remote support.')}</div>`));
-};
-IMPL['Wake-on-LAN'] = (v) => {
-  const m = h('<input placeholder="MAC address  AA:BB:CC:DD:EE:FF" class="mono">'); const b = h(`<button class="btn full" style="margin-top:12px">${ic('power', 18)} Send magic packet</button>`);
-  b.onclick = () => { if (!/^([0-9a-f]{2}[:-]){5}[0-9a-f]{2}$/i.test(m.value.trim())) return toast('Enter a valid MAC address'); toast('Preview: packet is not sent here'); };
-  v.append(m, b, h(`<div style="margin-top:14px">${warnNote('On device this broadcasts a UDP magic packet on your local network to wake your own computer.')}</div>`));
-};
 
 /* --- lab: crypto and CTF --- */
 IMPL['Hash identifier'] = (v) => io(v, 'Paste a hash', (s) => {
@@ -506,49 +373,6 @@ IMPL['Connect module'] = (v) => {
 };
 alias(['ESP32 BLE bridge', 'Flipper Zero companion', 'Sub-GHz via module', 'Infrared via module', 'Wi-Fi scan via module', 'GPIO panel', 'Pairing manager', 'USB-C serial'], 'Connect module');
 
-/* ---------- AI ---------- */
-function vAI(v) {
-  if (route.sub === 'chat') return aiChat(v);
-  if (route.sub === 'models') return aiModels(v);
-  if (route.sub === 'cat') { const [i, l] = AI_TOOLS[route.cat]; l.forEach((n) => v.append(rowEl('ai', n, i, route.cat))); return; }
-  if (route.sub === 'tool') return aiTool(v, route.name);
-  v.append(h(`<div class="card glass hero"><h3>${ic('ai', 20)} Local AI</h3><div class="dim small">Runs on your iPhone. No cloud, no account. Active model: <b style="color:var(--text)">Small chat 1B</b> <span class="badge g">preview</span></div></div>`));
-  const r = h('<div class="flex"><button class="btn">Open chat</button><button class="btn alt">Models</button></div>');
-  r.children[0].onclick = () => go({ tab: 'ai', sub: 'chat' }); r.children[1].onclick = () => go({ tab: 'ai', sub: 'models' });
-  v.append(r, h(`<div class="sec">${Object.values(AI_TOOLS).reduce((a, [, l]) => a + l.length, 0)} AI tools</div>`));
-  catGrid(v, 'ai');
-}
-function aiModels(v) {
-  v.append(h('<div class="dim small" style="margin-bottom:12px">Download once, run offline. A RAM guard blocks models too big for your device. You can also point Uirlis at your own Ollama or LM Studio on your LAN.</div>'));
-  MODELS.forEach(([n, s, d, on]) => { const r = h(`<div class="row glass" style="--h:${HUE.ai}"><span class="ri">${ic('cpu', 19)}</span><span class="rt"><b>${n}</b><span>${s} · ${d}</span></span><button class="btn sm ${on ? 'alt' : ''}">${on ? 'Installed' : 'Get'}</button></div>`); r.lastChild.onclick = () => toast('Preview: downloads not wired up'); v.append(r); });
-  v.append(h('<div class="sec">Storage</div><div class="bar"><i style="width:22%"></i></div><div class="dim small" style="margin-top:8px">0.9 GB of models, 4.1 GB free</div>'));
-}
-function aiChat(v) {
-  const c = h('<div class="chat"><div class="msg glass">Hi. I’m your on-device assistant. In the real app I answer with a local model, so nothing leaves your phone.</div></div>'); v.append(c);
-  const comp = h(`<div class="composer glass"><input placeholder="Ask anything"><button class="btn">${ic('next', 18)}</button></div>`); $('#phone').append(comp);
-  cleanup = () => comp.remove();
-  const send = () => { const i = comp.firstChild; if (!i.value.trim()) return; c.append(h(`<div class="msg me">${esc(i.value)}</div>`)); i.value = ''; setTimeout(() => { c.append(h('<div class="msg glass dim">Preview mode: no model is loaded. Once the Rust inference engine is wired in, replies stream here.</div>')); v.scrollTop = v.scrollHeight; }, 400); v.scrollTop = v.scrollHeight; };
-  comp.lastChild.onclick = send; comp.firstChild.onkeydown = (e) => e.key === 'Enter' && send();
-}
-function aiTool(v, name) {
-  const cat = Object.entries(AI_TOOLS).find(([, [, l]]) => l.includes(name));
-  v.append(h(`<div class="card glass hero"><h3>${ic(cat ? cat[1][0] : 'ai', 20)} ${esc(name)}</h3><div class="dim small">Runs locally with Small chat 1B.</div></div>`));
-  const t = h(`<textarea style="min-height:130px" placeholder="Input for ${esc(name)}"></textarea>`); const o = h('<div class="pre glass" style="margin-top:12px">Result appears here.</div>');
-  const b = h('<button class="btn full" style="margin-top:12px">Run</button>'); b.onclick = () => (o.textContent = 'Preview: model inference isn’t connected yet.');
-  v.append(t, b, o);
-}
-
-/* ---------- sub-apps ---------- */
-function vSub(v) {
-  if (route.sub === 'repos') return repos(v);
-  const row = (i, n, d, on) => { const r = h(`<button class="row glass" style="--h:${HUE.sub}"><span class="ri">${ic(i, 19)}</span><span class="rt"><b>${n}</b><span>${d}</span></span>${on ? `<span class="chev">${ic('chev', 18)}</span>` : ''}</button>`); if (on) r.onclick = on; else r.style.opacity = .5; return r; };
-  v.append(h('<div class="sec" style="margin-top:4px">From github.com/yeeboein</div>'), row('book', 'Your apps', '10 projects, and how each fits on iOS', () => go({ tab: 'sub', sub: 'repos', name: 'GitHub apps' })));
-}
-function repos(v) {
-  const tag = { ready: ['g', 'Can embed'], partial: ['', 'Partial'], companion: ['', 'Companion'] };
-  REPOS.forEach(([n, i, d, how, st]) => v.append(h(`<div class="row glass" style="--h:${HUE.sub}"><span class="ri">${ic(i, 19)}</span><span class="rt"><b>${n}<span class="badge ${tag[st][0]}">${tag[st][1]}</span></b><span>${esc(d)}</span><span style="white-space:normal;margin-top:2px">${esc(how)}</span></span></div>`)));
-}
-
 
 /* ---------- status + in-app dialogs ---------- */
 const isDemo = (n) => typeof DEMO !== 'undefined' && DEMO.has(n);
@@ -568,4 +392,5 @@ const confirmBox = (msg) => new Promise((res) => {
 });
 
 render();
+maybeShowChargeBanner();
 setInterval(() => { if (route.tab === 'home' && !edit && !route.sub && !$('#phone').classList.contains('show')) render(); }, 30000);
