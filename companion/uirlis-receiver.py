@@ -3,6 +3,7 @@
 
   pip install pyautogui                 # mouse, keyboard, media, screen view
   pip install vgamepad                  # optional: phone as a game controller (Windows)
+  pip install pymobiledevice3           # optional: GPS manipulator (simulate the phone's location over USB)
   pip install pystray pillow qrcode     # optional: tray icon + QR code in the window
   python uirlis-receiver.py
 
@@ -152,6 +153,59 @@ def open_with_os(path):
     except Exception as e:
         log(f"Could not open {path}: {e}")
         return False
+
+
+def gps_set(lat, lon):
+    """Set this computer's PAIRED iPhone location using Apple's developer 'simulate location'
+    feature, driven over USB by pymobiledevice3. Affects every app on the phone until cleared.
+    The phone must be plugged into this computer and trusted. iOS 17+ needs the tunnel, which
+    needs admin/sudo, so we try the modern command first and fall back to the older one."""
+    if args.dry_run:
+        log(f"[dry-run] would set phone location to {lat}, {lon}")
+        return True, "(dry run)"
+    attempts = [
+        ["pymobiledevice3", "developer", "dvt", "simulate-location", "set", "--", str(lat), str(lon)],
+        [sys.executable, "-m", "pymobiledevice3", "developer", "dvt", "simulate-location", "set", "--", str(lat), str(lon)],
+    ]
+    last = "pymobiledevice3 not found. On the PC run:  pip install pymobiledevice3"
+    for cmd in attempts:
+        try:
+            r = subprocess.run(cmd, capture_output=True, text=True, timeout=40)
+            out = (r.stdout + r.stderr).strip()
+            if r.returncode == 0:
+                log(f"[gps] Set phone location to {lat}, {lon}")
+                return True, out or "Location set"
+            last = out or f"exit {r.returncode}"
+        except FileNotFoundError:
+            continue
+        except Exception as e:
+            last = str(e)
+    log(f"[gps] Could not set location: {last}")
+    return False, last
+
+
+def gps_clear():
+    if args.dry_run:
+        log("[dry-run] would clear simulated phone location")
+        return True, "(dry run)"
+    attempts = [
+        ["pymobiledevice3", "developer", "dvt", "simulate-location", "clear"],
+        [sys.executable, "-m", "pymobiledevice3", "developer", "dvt", "simulate-location", "clear"],
+    ]
+    last = "pymobiledevice3 not found"
+    for cmd in attempts:
+        try:
+            r = subprocess.run(cmd, capture_output=True, text=True, timeout=40)
+            out = (r.stdout + r.stderr).strip()
+            if r.returncode == 0:
+                log("[gps] Cleared simulated location (back to real GPS)")
+                return True, out or "Cleared"
+            last = out or f"exit {r.returncode}"
+        except FileNotFoundError:
+            continue
+        except Exception as e:
+            last = str(e)
+    return False, last
 
 
 def unique_path(folder, name):
@@ -423,6 +477,18 @@ class H(BaseHTTPRequestHandler):
             elif p == "/pad":
                 gamepad_event(d)
                 return self._send(200, {"ok": True})
+            elif p == "/gps":
+                try:
+                    lat, lon = float(d["lat"]), float(d["lon"])
+                except Exception:
+                    return self._send(400, {"error": "lat/lon required"})
+                if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+                    return self._send(400, {"error": "lat/lon out of range"})
+                ok, msg = gps_set(lat, lon)
+                return self._send(200, {"ok": ok, "message": msg})
+            elif p == "/gps/reset":
+                ok, msg = gps_clear()
+                return self._send(200, {"ok": ok, "message": msg})
             elif p == "/display":
                 html = str(d.get("html", ""))
                 fd, path = tempfile.mkstemp(suffix=".html", prefix="uirlis-display-")

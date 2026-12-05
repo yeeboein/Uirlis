@@ -181,7 +181,51 @@ class BLEScanner: NSObject, CBCentralManagerDelegate {
         let name = peripheral.name
             ?? (advertisementData[CBAdvertisementDataLocalNameKey] as? String)
             ?? "Unknown"
-        found[id] = ["id": id, "name": name, "rssi": RSSI.intValue]
+        var dev: [String: Any] = ["id": id, "name": name, "rssi": RSSI.intValue]
+
+        if let tx = advertisementData[CBAdvertisementDataTxPowerLevelKey] as? NSNumber {
+            dev["txPower"] = tx.intValue
+            // Rough path-loss distance estimate from TX power and RSSI.
+            let ratio = (tx.doubleValue - RSSI.doubleValue) / 20.0
+            dev["distanceM"] = Double(pow(10.0, ratio)).rounded(toPlaces: 1)
+        }
+        if let conn = advertisementData[CBAdvertisementDataIsConnectable] as? NSNumber {
+            dev["connectable"] = conn.boolValue
+        }
+        if let mfg = advertisementData[CBAdvertisementDataManufacturerDataKey] as? Data {
+            let bytes = [UInt8](mfg)
+            dev["manufacturerData"] = bytes.map { String(format: "%02x", $0) }.joined()
+            if bytes.count >= 2 {
+                dev["companyId"] = Int(bytes[0]) | (Int(bytes[1]) << 8)
+            }
+        }
+        if let uuids = advertisementData[CBAdvertisementDataServiceUUIDsKey] as? [CBUUID] {
+            dev["services"] = uuids.map { $0.uuidString }
+        }
+        if let overflow = advertisementData[CBAdvertisementDataOverflowServiceUUIDsKey] as? [CBUUID] {
+            dev["overflowServices"] = overflow.map { $0.uuidString }
+        }
+        if let svcData = advertisementData[CBAdvertisementDataServiceDataKey] as? [CBUUID: Data] {
+            var out: [String: String] = [:]
+            for (k, v) in svcData { out[k.uuidString] = [UInt8](v).map { String(format: "%02x", $0) }.joined() }
+            dev["serviceData"] = out
+        }
+        // Keep the strongest sighting (closest) when a device re-advertises.
+        if let prev = found[id]?["rssi"] as? Int, prev >= RSSI.intValue {
+            // keep previous (stronger or equal) but refresh any newly-seen fields
+            var merged = found[id]!
+            for (k, v) in dev where merged[k] == nil { merged[k] = v }
+            found[id] = merged
+        } else {
+            found[id] = dev
+        }
+    }
+}
+
+extension Double {
+    func rounded(toPlaces places: Int) -> Double {
+        let d = pow(10.0, Double(places))
+        return (self * d).rounded() / d
     }
 }
 

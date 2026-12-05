@@ -1,7 +1,7 @@
 {
   "name": "uirlis",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.1.1",
   "scripts": { "tauri": "tauri", "icon": "node scripts/render-icon.mjs && tauri icon src-tauri/icons/icon.png" },
   "devDependencies": { "@resvg/resvg-js": "^2", "@tauri-apps/cli": "^2" }
 }

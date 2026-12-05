@@ -65,15 +65,30 @@ jobs:
           add NSBluetoothPeripheralUsageDescription "Uirlis scans for nearby Bluetooth devices for the radar, tracker detector and module tools."
           add NFCReaderUsageDescription "Uirlis reads and writes NFC tags for the NFC tools."
           add NSBonjourServices "_uirlis._tcp"
-          # CoreNFC entitlement: NDEF read/write. (Raw tag formats need a paid Apple Developer account; NDEF usually does not.)
-          /usr/libexec/PlistBuddy -c "Add :com.apple.developer.nfc.readersession.formats array" "$PL" 2>/dev/null || true
-          /usr/libexec/PlistBuddy -c "Add :com.apple.developer.nfc.readersession.formats:0 string NDEF" "$PL" 2>/dev/null || true
           /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity dict" "$PL" 2>/dev/null || true
           /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity:NSAllowsArbitraryLoads bool true" "$PL" 2>/dev/null || true
           # Expose the app's Documents folder (which holds Uirlis-ptUSB) over USB via Finder / Apple Devices
           /usr/libexec/PlistBuddy -c "Add :UIFileSharingEnabled bool true" "$PL" 2>/dev/null || /usr/libexec/PlistBuddy -c "Set :UIFileSharingEnabled true" "$PL"
           /usr/libexec/PlistBuddy -c "Add :LSSupportsOpeningDocumentsInPlace bool true" "$PL" 2>/dev/null || /usr/libexec/PlistBuddy -c "Set :LSSupportsOpeningDocumentsInPlace true" "$PL"
           /usr/libexec/PlistBuddy -c "Print" "$PL" | head -50
+
+      - name: Add the CoreNFC entitlement to the .entitlements file (NOT Info.plist)
+        run: |
+          # com.apple.developer.nfc.readersession.formats is an ENTITLEMENT, so it must live in the
+          # code-signing .entitlements file, not Info.plist (where it is silently ignored and makes
+          # NFCNDEFReaderSession.readingAvailable return false). NDEF read/write only.
+          # NOTE: a free Apple ID cannot grant NFC — the app must be signed with a paid Apple Developer
+          # cert/provisioning profile for NFC to actually turn on; this just puts it in the right place.
+          ENT=$(find src-tauri/gen/apple -maxdepth 2 -name "*.entitlements" | head -n1)
+          if [ -z "$ENT" ]; then
+            ENT=$(find src-tauri/gen/apple -maxdepth 2 -name Info.plist | head -n1 | xargs dirname)/Uirlis.entitlements
+            echo '<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd"><plist version="1.0"><dict/></plist>' > "$ENT"
+          fi
+          echo "Entitlements file: $ENT"
+          /usr/libexec/PlistBuddy -c "Delete :com.apple.developer.nfc.readersession.formats" "$ENT" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :com.apple.developer.nfc.readersession.formats array" "$ENT"
+          /usr/libexec/PlistBuddy -c "Add :com.apple.developer.nfc.readersession.formats:0 string NDEF" "$ENT"
+          /usr/libexec/PlistBuddy -c "Print" "$ENT"
 
       - name: Apply the icons to the iOS project (init can overwrite them with defaults)
         run: |

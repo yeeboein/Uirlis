@@ -7,21 +7,35 @@ IMPL['Copy tag'] = (v) => {
   const msg = h('<div class="dim" style="text-align:center;margin-bottom:12px">Hold the top of your iPhone against the tag to copy</div>');
   const out = h('<div></div>');
   const b = h('<button class="btn full">Scan tag to copy</button>');
-  b.onclick = () => {
-    out.innerHTML = ''; msg.textContent = 'Scanning…';
-    setTimeout(() => {
-      // Sample NDEF payload (a URL record); a real scan would fill this from CoreNFC.
-      const bytes = tlv(nUri('https://example.com'));
-      S.tagClip = { at: Date.now(), hex: hexOf(bytes), bytes };
-      save();
-      msg.textContent = 'Copied to the tag clipboard (sample data)';
-      out.append(h(`<div class="card glass">${kv({ Type: 'NTAG215 (sample)', Bytes: bytes.length, Record: 'URL  https://example.com' })}</div>`));
-      const go2 = h(`<button class="btn alt full" style="margin-top:10px">Open Paste tag</button>`);
-      go2.onclick = () => go({ tab: 'lab', sub: 'tool', name: 'Paste tag' });
-      out.append(go2);
-    }, 1200);
+  const store = (rec) => {
+    const kind = rec.kind === 'url' ? 'url' : 'text';
+    const text = rec.text || '';
+    const bytes = kind === 'url' ? tlv(nUri(text)) : tlv(nRec(1, 'T', [2, 101, 110, ...u8(text)]));
+    S.tagClip = { at: Date.now(), kind, text, hex: hexOf(bytes), bytes };
+    save();
+    out.append(h(`<div class="card glass">${kv({ Kind: kind.toUpperCase(), Bytes: bytes.length, Record: `${kind === 'url' ? 'URL' : 'TEXT'}  ${text}` })}</div>`));
+    const go2 = h(`<button class="btn alt full" style="margin-top:10px">Open Paste tag</button>`);
+    go2.onclick = () => go({ tab: 'lab', sub: 'tool', name: 'Paste tag' });
+    out.append(go2);
   };
-  v.append(stage, msg, b, h('<div style="height:14px"></div>'), out, h(`<div style="margin-top:12px">${warnNote('Shown with sample data in this preview. On a real iPhone this reads the tag you are holding with CoreNFC, so you can only copy tags you can physically scan.')}</div>`));
+  b.onclick = async () => {
+    out.innerHTML = ''; msg.textContent = 'Scanning…'; b.disabled = true;
+    try {
+      if (hasNative()) {
+        const res = await nfcReadNative();
+        const rec = (res.records || [])[0];
+        if (!rec) { msg.textContent = 'No NDEF record found on that tag'; b.disabled = false; return; }
+        msg.textContent = 'Copied to the tag clipboard';
+        store(rec);
+      } else {
+        await new Promise((r) => setTimeout(r, 900));
+        msg.textContent = 'Copied (sample data — open on iPhone to read a real tag)';
+        store({ kind: 'url', text: 'https://example.com' });
+      }
+    } catch (e) { msg.textContent = 'Scan failed: ' + (e.message || e); }
+    b.disabled = false;
+  };
+  v.append(stage, msg, b, h('<div style="height:14px"></div>'), out, h(`<div style="margin-top:12px">${warnNote('On a real iPhone this reads the NDEF record on the tag you are holding with CoreNFC, so you can only copy tags you can physically scan. The browser preview shows sample data.')}</div>`));
 };
 IMPL['Paste tag'] = (v) => {
   const c = S.tagClip;
@@ -29,7 +43,13 @@ IMPL['Paste tag'] = (v) => {
   v.append(h(`<div class="card glass hero"><h3>${ic('nfc', 20)} Ready to paste</h3><div class="dim small">Copied ${new Date(c.at).toLocaleTimeString()}, ${c.bytes.length} bytes</div></div>`));
   v.append(h(`<div class="pre glass">${esc(c.hex)}</div>`));
   const b = h(`<button class="btn full" style="margin-top:12px">${ic('nfc', 18)} Write to new tag</button>`);
-  b.onclick = () => toast('Needs a real iPhone with CoreNFC write access');
+  b.onclick = async () => {
+    if (!hasNative()) return toast('Open on iPhone to write a tag');
+    b.disabled = true;
+    try { const r = await nfcWriteNative(c.kind || 'url', c.text || c.hex); toast(r.written ? 'Written to tag' : (r.reason || 'Write ended')); }
+    catch (e) { toast('Write failed: ' + (e.message || e)); }
+    b.disabled = false;
+  };
   const clr = h('<button class="btn alt full" style="margin-top:8px">Clear clipboard</button>');
   clr.onclick = () => { S.tagClip = null; save(); go({ tab: 'lab', sub: 'tool', name: 'Paste tag' }, false); };
   v.append(b, clr, h(`<div style="margin-top:12px">${warnNote('Only write tags you own. Writing overwrites whatever is already on the target tag.')}</div>`));

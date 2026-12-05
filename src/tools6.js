@@ -74,11 +74,17 @@ const u8b64 = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) 
 
 /* ---------- App inject: send the desktop app (or any file) to the PC, which must accept it ---------- */
 const DESKTOP_ASSET = { Windows: 'Uirlis-Receiver-Windows.exe', Darwin: 'Uirlis-Receiver-macOS.zip', Linux: 'Uirlis-Receiver-Linux' };
+const RELEASE_BASE = 'https://github.com/yeeboein/Uirlis/releases/latest/download';
+const RAW_RECEIVER = 'https://raw.githubusercontent.com/yeeboein/Uirlis/main/companion/uirlis-receiver.py';
+const osAssetUrl = (os) => `${RELEASE_BASE}/${DESKTOP_ASSET[os] || DESKTOP_ASSET.Windows}`;
+const bootstrapCmd = (os) => os === 'Windows'
+  ? `powershell -c "irm ${RAW_RECEIVER} -o uirlis-receiver.py; python uirlis-receiver.py"`
+  : `curl -fsSL ${RAW_RECEIVER} -o uirlis-receiver.py && python3 uirlis-receiver.py`;
 async function desktopAppFile(platform) {
   const asset = DESKTOP_ASSET[platform] || DESKTOP_ASSET.Windows;
   try {
     const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 30000);
-    const r = await fetch(`https://github.com/yeeboein/Uirlis/releases/latest/download/${asset}`, { signal: ctl.signal }); clearTimeout(t);
+    const r = await fetch(`${RELEASE_BASE}/${asset}`, { signal: ctl.signal }); clearTimeout(t);
     if (r.ok) return { name: asset, bytes: new Uint8Array(await r.arrayBuffer()), kind: 'release' };
   } catch {}
   const r = await fetch('vendor/uirlis-receiver.py');
@@ -87,16 +93,21 @@ async function desktopAppFile(platform) {
 }
 IMPL['App inject'] = (v) => {
   rcvSetup(v);
-  let mode = 'uirlis';
+  let mode = 'uirlis', os = 'Windows';
   const seg = h(`<div class="seg glass" style="margin-top:14px"><button class="on" data-m="uirlis">Uirlis desktop app</button><button data-m="file">Any file</button></div>`);
-  const uirlisInfo = h(`<div class="row glass" style="--h:${HUE.lab};margin-top:12px"><span class="ri">${ic('screen', 19)}</span><span class="rt"><b>Uirlis desktop app</b><span>Picks the version for the PC's system automatically</span></span></div>`);
+  const osSeg = h(`<div class="seg glass" style="margin-top:10px"><button class="on" data-o="Windows">Windows</button><button data-o="Darwin">macOS</button><button data-o="Linux">Linux</button></div>`);
+  const uirlisInfo = h(`<div class="row glass" style="--h:${HUE.lab};margin-top:12px"><span class="ri">${ic('screen', 19)}</span><span class="rt"><b>Uirlis desktop app</b><span>Sends the build for the PC's system</span></span></div>`);
   const pick = h('<input type="file" style="margin-top:12px;display:none">');
-  const go2 = h(`<button class="btn full" style="margin-top:14px">${ic('down', 18)} Inject</button>`);
+  const go2 = h(`<button class="btn full" style="margin-top:14px">${ic('down', 18)} Inject to a running PC</button>`);
+  const fresh = h(`<button class="btn alt full" style="margin-top:8px">${ic('link', 17)} Set up a new PC — open GitHub</button>`);
+  const boot = h('<div style="margin-top:10px;display:none"></div>');
   const out = h('<div class="dim small" style="margin-top:10px"></div>');
   seg.querySelectorAll('button').forEach((b) => (b.onclick = () => {
     mode = b.dataset.m; seg.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
     uirlisInfo.style.display = mode === 'uirlis' ? '' : 'none'; pick.style.display = mode === 'file' ? '' : 'none';
+    osSeg.style.display = mode === 'uirlis' ? '' : 'none'; fresh.style.display = mode === 'uirlis' ? '' : 'none';
   }));
+  osSeg.querySelectorAll('button').forEach((b) => (b.onclick = () => { os = b.dataset.o; osSeg.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); }));
   go2.onclick = async () => {
     go2.disabled = true;
     try {
@@ -106,7 +117,9 @@ IMPL['App inject'] = (v) => {
         file = { name: f.name, bytes: new Uint8Array(await readFile(f)) };
       } else {
         out.textContent = 'Checking the PC…';
-        const p = await rcv('/ping');
+        let p;
+        try { p = await rcv('/ping'); }
+        catch (e) { out.innerHTML = `No receiver is running on that PC, so there is nothing to inject into. On a fresh PC, use the button below to open the download and run it there once.`; return; }
         out.textContent = 'Getting the desktop app…';
         file = await desktopAppFile(p.platform);
       }
@@ -116,7 +129,17 @@ IMPL['App inject'] = (v) => {
     } catch (e) { out.textContent = 'Could not inject: ' + e.message; }
     finally { go2.disabled = false; }
   };
-  v.append(seg, uirlisInfo, pick, go2, out, h(`<div style="margin-top:12px">${warnNote('The PC shows "Accept or reject App Injection" first. If it is rejected, nothing is saved. Accepting only saves the file; the PC asks again before opening it.')}</div>`));
+  fresh.onclick = () => {
+    openURL(COMPANION_URL);
+    const cmd = bootstrapCmd(os);
+    boot.style.display = '';
+    boot.innerHTML = `<div class="dim small" style="margin-bottom:6px">Opened the GitHub releases page. Easiest: on that PC, paste this one line into ${os === 'Windows' ? 'PowerShell' : 'Terminal'} (needs Python):</div><div class="pre glass" style="font-size:11px;word-break:break-all">${esc(cmd)}</div>`;
+    const cp = h('<button class="btn alt full" style="margin-top:8px">Copy command</button>');
+    cp.onclick = () => { try { navigator.clipboard.writeText(cmd); } catch {} toast('Command copied'); };
+    boot.append(cp);
+    out.textContent = `Run it on that PC once, then Inject works for everything after.`;
+  };
+  v.append(seg, osSeg, uirlisInfo, pick, go2, fresh, boot, out, h(`<div style="margin-top:12px">${warnNote('Inject sends to a PC already running the receiver, which shows "Accept or reject App Injection" first — reject and nothing is saved. A fresh PC has nothing listening, so there the button opens GitHub and gives a one-line install for the person at that PC to run once; it cannot install itself.')}</div>`));
 };
 
 /* ---------- Wireless Share: send a file to the computer running the receiver ---------- */
