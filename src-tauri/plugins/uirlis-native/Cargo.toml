@@ -3,6 +3,8 @@ name = "tauri-plugin-uirlis-native"
 version = "0.1.0"
 edition = "2021"
 description = "CoreNFC (NDEF) and CoreBluetooth (BLE scan) for Uirlis on iOS."
+# tauri-plugin's build script requires `links` to match the crate name for mobile plugins.
+links = "tauri-plugin-uirlis-native"
 
 [dependencies]
 tauri = { version = "2" }
