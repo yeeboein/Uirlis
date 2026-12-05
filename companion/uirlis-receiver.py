@@ -1,15 +1,18 @@
 #!/usr/bin/env python3
 """Uirlis Receiver: lets the Uirlis iPhone app control this computer over your Wi-Fi.
 
-  pip install pyautogui
+  pip install pyautogui            # mouse, keyboard, media, screen view
+  pip install vgamepad            # optional: use the phone as a game controller (Windows)
   python uirlis-receiver.py
 
-It prints an address and a token. Enter both in Uirlis (Lab -> Remote -> Trackpad).
+It prints an address and a token. Enter both in Uirlis (Lab -> Remote -> Remote PC).
 - Listens on your local network only, and every request needs the token.
-- Mouse, keyboard and media keys: yes. Running programs: ONLY the macros you list in macros.json.
-- Try it without moving anything:  python uirlis-receiver.py --dry-run
+- Mouse / keyboard / media / clicker / controller, screen view, and "display on screen" (opens a
+  page fullscreen in your browser, for signage). Incoming files pop up an Accept prompt before saving
+  to the Uirlis-Received folder. Running programs: ONLY the macros you list in macros.json.
+- Try it without touching anything:  python uirlis-receiver.py --dry-run
 """
-import argparse, json, os, platform, secrets, socket, subprocess, sys
+import argparse, base64, json, os, platform, secrets, socket, subprocess, sys, tempfile, webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 ap = argparse.ArgumentParser()
@@ -59,6 +62,60 @@ def act(name, **kw):
         pag.press(MEDIA[kw["action"]])
 
 
+def accept_drop(name, size):
+    """Ask the person at the computer to accept an incoming file. Returns True to save it."""
+    if args.dry_run:
+        print(f"[dry-run] would ask to accept {name} ({size} bytes)", flush=True)
+        return True
+    try:
+        import tkinter
+        from tkinter import messagebox
+        root = tkinter.Tk()
+        root.withdraw()
+        root.attributes("-topmost", True)
+        ok = messagebox.askyesno("Uirlis drop", f"Your phone wants to send:\n\n{name}  ({size} bytes)\n\nSave it to the Uirlis-Received folder?")
+        root.destroy()
+        return bool(ok)
+    except Exception:
+        # No GUI available: accept but make it loud in the console.
+        print(f"[file] ACCEPTING {name} ({size} bytes) — no desktop dialog available", flush=True)
+        return True
+
+
+_PAD = {"obj": None, "loaded": False}
+
+
+def gamepad_event(d):
+    if args.dry_run:
+        print("[dry-run] pad", d, flush=True)
+        return
+    if not _PAD["loaded"]:
+        _PAD["loaded"] = True
+        try:
+            import vgamepad
+            _PAD["obj"] = vgamepad.VX360Gamepad()
+            _PAD["lib"] = vgamepad
+        except Exception:
+            print("vgamepad not installed (pip install vgamepad, Windows only) — controller disabled.", flush=True)
+    gp, vg = _PAD.get("obj"), _PAD.get("lib")
+    if not gp:
+        return
+    BTN = {
+        "A": vg.XUSB_BUTTON.XUSB_GAMEPAD_A, "B": vg.XUSB_BUTTON.XUSB_GAMEPAD_B,
+        "X": vg.XUSB_BUTTON.XUSB_GAMEPAD_X, "Y": vg.XUSB_BUTTON.XUSB_GAMEPAD_Y,
+        "LB": vg.XUSB_BUTTON.XUSB_GAMEPAD_LEFT_SHOULDER, "RB": vg.XUSB_BUTTON.XUSB_GAMEPAD_RIGHT_SHOULDER,
+        "Start": vg.XUSB_BUTTON.XUSB_GAMEPAD_START, "Back": vg.XUSB_BUTTON.XUSB_GAMEPAD_BACK,
+        "DUp": vg.XUSB_BUTTON.XUSB_GAMEPAD_DPAD_UP, "DDown": vg.XUSB_BUTTON.XUSB_GAMEPAD_DPAD_DOWN,
+        "DLeft": vg.XUSB_BUTTON.XUSB_GAMEPAD_DPAD_LEFT, "DRight": vg.XUSB_BUTTON.XUSB_GAMEPAD_DPAD_RIGHT,
+    }
+    if "axis" in d:
+        x, y = d["axis"]
+        gp.left_joystick_float(x_value_float=float(x), y_value_float=-float(y))
+    elif "btn" in d and d["btn"] in BTN:
+        (gp.press_button if d.get("down") else gp.release_button)(button=BTN[d["btn"]])
+    gp.update()
+
+
 class H(BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
@@ -90,6 +147,8 @@ class H(BaseHTTPRequestHandler):
             self._send(200, {"ok": True, "name": socket.gethostname(), "platform": platform.system(), "dry_run": args.dry_run})
         elif self.path == "/macros":
             self._send(200, {"macros": sorted(macros())})
+        elif self.path == "/screenshot":
+            self.do_screenshot()
         else:
             self._send(404, {"error": "not found"})
 
@@ -129,9 +188,49 @@ class H(BaseHTTPRequestHandler):
                     return self._send(200, {"ok": True, "output": "(dry run)"})
                 r = subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=30)
                 return self._send(200, {"ok": r.returncode == 0, "output": (r.stdout + r.stderr)[-4000:]})
+            elif p == "/file":
+                # A file sent from the phone. Ask the user to accept, then drop it in Uirlis-Received.
+                name = os.path.basename(str(d.get("name", "file")).replace("\\", "/")) or "file"
+                raw = base64.b64decode(d.get("b64", ""))
+                if not accept_drop(name, len(raw)):
+                    return self._send(200, {"ok": False, "saved": "declined"})
+                folder = os.path.join(HERE, "Uirlis-Received")
+                os.makedirs(folder, exist_ok=True)
+                dest = os.path.join(folder, name)
+                if not args.dry_run:
+                    with open(dest, "wb") as fh:
+                        fh.write(raw)
+                print(f"[file] received {name} ({len(raw)} bytes)", flush=True)
+                return self._send(200, {"ok": True, "saved": dest})
+            elif p == "/pad":
+                gamepad_event(d)
+                return self._send(200, {"ok": True})
+            elif p == "/display":
+                html = str(d.get("html", ""))
+                fd, path = tempfile.mkstemp(suffix=".html", prefix="uirlis-display-")
+                with os.fdopen(fd, "w", encoding="utf-8") as fh:
+                    fh.write(html)
+                if args.dry_run:
+                    print("[dry-run] display", len(html), "bytes ->", path, flush=True)
+                else:
+                    webbrowser.open("file://" + path)
+                return self._send(200, {"ok": True})
             else:
                 return self._send(404, {"error": "not found"})
             self._send(200, {"ok": True})
+        except Exception as e:
+            self._send(400, {"error": str(e)})
+
+    def do_screenshot(self):
+        try:
+            if args.dry_run or pag is None:
+                return self._send(200, {"b64": "", "note": "dry-run"})
+            import io as _io
+            shot = pag.screenshot()
+            shot.thumbnail((1280, 1280))
+            buf = _io.BytesIO()
+            shot.convert("RGB").save(buf, "JPEG", quality=60)
+            return self._send(200, {"b64": base64.b64encode(buf.getvalue()).decode()})
         except Exception as e:
             self._send(400, {"error": str(e)})
 

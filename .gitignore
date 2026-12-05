@@ -3,3 +3,6 @@ target/
 src-tauri/gen/
 .DS_Store
 *.ipa
+
+companion/__pycache__/
+__pycache__/

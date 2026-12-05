@@ -111,10 +111,15 @@ IMPL['Remote PC'] = (v) => {
     body.append(pad, bt, sc);
   };
   const drawKeyboard = () => {
+    S.typedHist = S.typedHist || [];
     const kb = h('<input placeholder="Type here to send text to the PC">'), k2 = h('<div class="flex" style="margin-top:10px"></div>');
     [['Enter', 'enter'], ['Backspace', 'backspace'], ['Esc', 'esc'], ['Tab', 'tab']].forEach(([l, k]) => { const x = h(`<button class="btn alt sm">${l}</button>`); x.onclick = () => rcv('/key', { key: k }).catch((e) => toast(e.message)); k2.append(x); });
-    kb.onkeydown = async (e) => { if (e.key === 'Enter' && kb.value) { try { await rcv('/text', { text: kb.value }); kb.value = ''; } catch (er) { toast(er.message); } } };
-    body.append(kb, k2);
+    const hist = h('<div style="margin-top:14px"></div>');
+    const drawHist = () => { hist.innerHTML = ''; if (!S.typedHist.length) return; hist.append(h('<div class="sec">Typed history — tap to resend</div>')); S.typedHist.slice(0, 20).forEach((t, i) => { const r = h(`<div class="row glass" style="--h:${HUE.lab}"><span class="rt"><b style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(t)}</b></span><button class="btn alt sm">Resend</button><button class="dim">${ic('close', 17)}</button></div>`); r.children[1].onclick = () => rcv('/text', { text: t }).then(() => toast('Sent')).catch((e) => toast(e.message)); r.children[2].onclick = () => { S.typedHist.splice(i, 1); save(); drawHist(); }; hist.append(r); }); };
+    const sendText = async () => { if (!kb.value) return; const t = kb.value; try { await rcv('/text', { text: t }); S.typedHist = [t, ...S.typedHist.filter((x) => x !== t)].slice(0, 40); save(); kb.value = ''; drawHist(); } catch (er) { toast(er.message); } };
+    kb.onkeydown = (e) => { if (e.key === 'Enter') sendText(); };
+    const sendBtn = h(`<button class="btn full" style="margin-top:10px">${ic('next', 18)} Send text</button>`); sendBtn.onclick = sendText;
+    body.append(kb, k2, sendBtn, hist); drawHist();
   };
   const drawMedia = () => {
     const g = h('<div class="rgrid"></div>'); [['prev', 'Previous', 'prev'], ['play', 'Play / pause', 'play'], ['next', 'Next', 'next'], ['mute', 'Mute', 'mute'], ['vol', 'Volume up', 'volup'], ['minus', 'Volume down', 'voldown']].forEach(([i, l, a]) => { const b = h(`<button class="glass" title="${l}">${ic(i, 22)}</button>`); b.onclick = () => rcv('/media', { action: a }).catch((e) => toast(e.message)); g.append(b); }); body.append(g);

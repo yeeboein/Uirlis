@@ -45,9 +45,14 @@ jobs:
           add NSLocationWhenInUseUsageDescription "Uirlis uses your location for weather, GPS coordinates, speedometer and trip logging."
           add NSMotionUsageDescription "Uirlis uses motion sensors for the compass, level and accelerometer tools."
           add NSLocalNetworkUsageDescription "Uirlis talks to devices on your network (Roku, smart plugs, your computer) and runs network tools that you start."
+          add NSBluetoothAlwaysUsageDescription "Uirlis scans for nearby Bluetooth devices for the radar, tracker detector and module tools."
+          add NSBonjourServices "_uirlis._tcp"
           /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity dict" "$PL" 2>/dev/null || true
           /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity:NSAllowsArbitraryLoads bool true" "$PL" 2>/dev/null || true
-          /usr/libexec/PlistBuddy -c "Print" "$PL" | head -40
+          # Expose the app's Documents folder (which holds Uirlis-ptUSB) over USB via Finder / Apple Devices
+          /usr/libexec/PlistBuddy -c "Add :UIFileSharingEnabled bool true" "$PL" 2>/dev/null || /usr/libexec/PlistBuddy -c "Set :UIFileSharingEnabled true" "$PL"
+          /usr/libexec/PlistBuddy -c "Add :LSSupportsOpeningDocumentsInPlace bool true" "$PL" 2>/dev/null || /usr/libexec/PlistBuddy -c "Set :LSSupportsOpeningDocumentsInPlace true" "$PL"
+          /usr/libexec/PlistBuddy -c "Print" "$PL" | head -50
 
       - name: Apply the icons to the iOS project (init can overwrite them with defaults)
         run: |
