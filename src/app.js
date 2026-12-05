@@ -69,7 +69,7 @@ const SUBTITLE = {};
 const TABS = [['home', 'home', 'Home'], ['lab', 'lab', 'Lab']];
 
 /* ---------- companion-app prompt: shown when charging starts, or inside Remote PC with nothing paired ---------- */
-const COMPANION_URL = 'https://github.com/yeeboein/Uirlis';
+const COMPANION_URL = 'https://github.com/yeeboein/Uirlis/releases/latest';
 const openCompanionLink = () => { try { window.open(COMPANION_URL, '_blank'); } catch { location.href = COMPANION_URL; } };
 function maybeShowChargeBanner() {
   if (S.chargeBannerSeen) return;

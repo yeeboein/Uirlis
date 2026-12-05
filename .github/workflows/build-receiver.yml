@@ -1,0 +1,77 @@
+name: Build and release the Uirlis Receiver
+
+# Packages companion/uirlis-receiver.py into a standalone, double-click program for
+# Windows (.exe), macOS (.app in a .zip) and Linux (a single executable), and publishes
+# them to a GitHub Release so the in-app "Download companion app" button has somewhere to land.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "companion/uirlis-receiver.py"
+      - ".github/workflows/build-receiver.yml"
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install pyinstaller pyautogui pillow
+      - run: pyinstaller --onefile --name Uirlis-Receiver-Windows --distpath dist companion/uirlis-receiver.py
+      - uses: actions/upload-artifact@v4
+        with: { name: windows-exe, path: dist/Uirlis-Receiver-Windows.exe }
+
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install pyinstaller pyautogui pillow pyobjc-core pyobjc-framework-Quartz
+      - run: pyinstaller --onefile --name Uirlis-Receiver-macOS --distpath dist companion/uirlis-receiver.py
+      - run: cd dist && zip -qr Uirlis-Receiver-macOS.zip Uirlis-Receiver-macOS
+      - uses: actions/upload-artifact@v4
+        with: { name: macos-zip, path: dist/Uirlis-Receiver-macOS.zip }
+
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo apt-get update && sudo apt-get install -y python3-tk scrot
+      - run: pip install pyinstaller pyautogui pillow
+      - run: pyinstaller --onefile --name Uirlis-Receiver-Linux --distpath dist companion/uirlis-receiver.py
+      - uses: actions/upload-artifact@v4
+        with: { name: linux-bin, path: dist/Uirlis-Receiver-Linux }
+
+  release:
+    needs: [windows, macos, linux]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: out }
+      - name: Tag and publish a release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          TAG="receiver-$(date +%Y%m%d%H%M%S)"
+          chmod +x out/linux-bin/Uirlis-Receiver-Linux
+          gh release create "$TAG" \
+            out/windows-exe/Uirlis-Receiver-Windows.exe \
+            out/macos-zip/Uirlis-Receiver-macOS.zip \
+            out/linux-bin/Uirlis-Receiver-Linux \
+            --title "Uirlis Receiver" \
+            --notes "Companion program for your computer. Download the file for your OS, run it, and enter the address + token it prints into Uirlis under Lab → Remote → Remote PC.
+
+Windows: run the .exe (SmartScreen may warn since it is unsigned — More info → Run anyway).
+macOS: unzip, then right-click → Open the first time (Gatekeeper warns since it is unsigned).
+Linux: chmod +x the file, then run it.
+
+Source: companion/uirlis-receiver.py in this repo." \
+            --latest
