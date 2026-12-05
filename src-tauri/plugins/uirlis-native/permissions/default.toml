@@ -8,4 +8,5 @@ permissions = [
     "allow-nfc-write",
     "allow-ble-available",
     "allow-ble-scan",
+    "allow-notify",
 ]

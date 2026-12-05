@@ -94,16 +94,35 @@ async function findReceiverOnCable(port, token) {
 const rcvSetup = (v) => {
   const c = rcvCfg();
   const ip = h(`<input placeholder="PC address, e.g. 192.168.1.20" class="mono" autocapitalize="off" value="${esc(c.ip)}">`), tk = h(`<input placeholder="Token shown by the receiver" class="mono" autocapitalize="off" style="margin-top:8px" value="${esc(c.token)}">`), st = h('<div class="dim small" style="margin:8px 2px 14px">Not connected</div>');
-  const t = h('<button class="btn alt sm" style="margin-top:8px">Test connection</button>'), usb = h(`<button class="btn alt sm" style="margin-top:8px">${ic('link', 15)} Find over USB cable</button>`);
+  const t = h('<button class="btn alt sm" style="margin-top:8px">Test connection</button>'), usb = h(`<button class="btn alt sm" style="margin-top:8px">${ic('link', 15)} Find over USB cable</button>`), qr = h(`<button class="btn alt sm" style="margin-top:8px">${ic('nfc', 15)} Scan to pair</button>`);
   const test = async () => { c.ip = ip.value.trim(); c.token = tk.value.trim(); save(); try { const r = await rcv('/ping'); st.textContent = `Connected to ${r.name} (${r.platform})`; st.style.color = 'var(--a1)'; } catch (e) { st.textContent = 'Not connected: ' + e.message; st.style.color = ''; } };
+  const scanPair = async () => {
+    if (typeof jsQR === 'undefined') return toast('QR scanner not available');
+    const ov = h('<div style="position:fixed;inset:0;z-index:10000;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center"></div>');
+    const vid = h('<video playsinline style="max-width:100%;max-height:78%;border-radius:12px"></video>');
+    const hint = h('<div style="color:#fff;margin-top:14px;font-size:14px">Point at the QR code in the receiver window</div>');
+    const x = h('<button class="btn alt" style="margin-top:14px">Cancel</button>');
+    ov.append(vid, hint, x); document.body.appendChild(ov);
+    let stream = null, raf = 0, done = false;
+    const stop = () => { done = true; cancelAnimationFrame(raf); if (stream) stream.getTracks().forEach((s) => s.stop()); ov.remove(); };
+    x.onclick = stop; track(stop);
+    try { stream = await grabCam(vid); } catch (e) { stop(); return toast('Camera unavailable: ' + (e.message || e)); }
+    const cv = document.createElement('canvas'), cx = cv.getContext('2d');
+    const tick = () => {
+      if (done) return;
+      if (vid.videoWidth) { cv.width = vid.videoWidth; cv.height = vid.videoHeight; cx.drawImage(vid, 0, 0); const d = cx.getImageData(0, 0, cv.width, cv.height), r = jsQR(d.data, d.width, d.height); if (r && r.data) { let o = null; try { o = JSON.parse(r.data); } catch {} if (o && o.ip) { c.ip = o.ip; c.port = o.port || c.port; c.token = o.token || ''; ip.value = c.ip; tk.value = c.token; save(); stop(); test(); return; } } }
+      raf = requestAnimationFrame(tick);
+    };
+    tick();
+  };
   const findUsb = async () => {
     if (!hasNative()) return toast('USB discovery works in the installed app');
     st.textContent = 'Looking over the cable…'; st.style.color = '';
     const found = await findReceiverOnCable(c.port, tk.value.trim() || c.token);
     if (found) { ip.value = found; await test(); } else { st.textContent = 'No receiver found over USB. Plug in, enable Personal Hotspot, and keep the receiver running.'; }
   };
-  t.onclick = test; usb.onclick = findUsb; ip.onchange = tk.onchange = test;
-  v.append(ip, tk, h('<div class="flex"></div>')); v.lastChild.append(t, usb); v.append(st);
+  t.onclick = test; usb.onclick = findUsb; qr.onclick = scanPair; ip.onchange = tk.onchange = test;
+  v.append(ip, tk, h('<div class="flex" style="flex-wrap:wrap;gap:8px"></div>')); v.lastChild.append(t, usb, qr); v.append(st);
   if (c.ip) test();
 };
 const rcvHelp = `<div style="margin-top:14px">${warnNote('Needs the free Uirlis Receiver running on your computer (Python, one file, included in the repo under companion/). It listens only on your own network and requires the token.')}</div>`;

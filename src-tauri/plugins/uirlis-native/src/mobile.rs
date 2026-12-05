@@ -5,7 +5,7 @@ use tauri::{
     AppHandle, Runtime,
 };
 
-use crate::models::{ScanRequest, WriteRequest};
+use crate::models::{NotifyRequest, ScanRequest, WriteRequest};
 use crate::Result;
 
 #[cfg(target_os = "ios")]
@@ -42,5 +42,9 @@ impl<R: Runtime> UirlisNative<R> {
 
     pub fn ble_scan(&self, payload: ScanRequest) -> Result<Value> {
         self.0.run_mobile_plugin("bleScan", payload).map_err(Into::into)
+    }
+
+    pub fn notify(&self, payload: NotifyRequest) -> Result<Value> {
+        self.0.run_mobile_plugin("notify", payload).map_err(Into::into)
     }
 }

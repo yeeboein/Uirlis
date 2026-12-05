@@ -2,7 +2,7 @@ use serde::de::DeserializeOwned;
 use serde_json::{json, Value};
 use tauri::{plugin::PluginApi, AppHandle, Runtime};
 
-use crate::models::{ScanRequest, WriteRequest};
+use crate::models::{NotifyRequest, ScanRequest, WriteRequest};
 use crate::Result;
 
 pub fn init<R: Runtime, C: DeserializeOwned>(
@@ -34,5 +34,9 @@ impl<R: Runtime> UirlisNative<R> {
 
     pub fn ble_scan(&self, _payload: ScanRequest) -> Result<Value> {
         Ok(json!({ "available": false, "devices": [] }))
+    }
+
+    pub fn notify(&self, _payload: NotifyRequest) -> Result<Value> {
+        Ok(json!({ "available": false, "reason": "Notifications are only available on iPhone" }))
     }
 }

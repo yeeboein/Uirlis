@@ -38,6 +38,7 @@ pub fn init<R: Runtime>() -> TauriPlugin<R> {
             commands::nfc_write,
             commands::ble_available,
             commands::ble_scan,
+            commands::notify,
         ])
         .setup(|app, api| {
             #[cfg(mobile)]

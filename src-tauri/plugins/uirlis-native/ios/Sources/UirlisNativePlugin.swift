@@ -3,6 +3,7 @@ import CoreNFC
 import SwiftRs
 import Tauri
 import UIKit
+import UserNotifications
 import WebKit
 
 // MARK: - argument models
@@ -14,6 +15,11 @@ struct WriteArgs: Decodable {
 
 struct ScanArgs: Decodable {
     var timeoutMs: UInt64?
+}
+
+struct NotifyArgs: Decodable {
+    let title: String
+    var body: String?
 }
 
 // MARK: - NFC
@@ -281,6 +287,30 @@ class UirlisNativePlugin: Plugin {
     @objc public func bleScan(_ invoke: Invoke) throws {
         let args = try invoke.parseArgs(ScanArgs.self)
         ble.scan(invoke, timeoutMs: args.timeoutMs ?? 6000)
+    }
+
+    @objc public func notify(_ invoke: Invoke) throws {
+        let args = try invoke.parseArgs(NotifyArgs.self)
+        let center = UNUserNotificationCenter.current()
+        center.requestAuthorization(options: [.alert, .sound, .badge]) { granted, _ in
+            guard granted else {
+                invoke.resolve(["available": false, "reason": "Notifications not allowed"])
+                return
+            }
+            let content = UNMutableNotificationContent()
+            content.title = args.title
+            content.body = args.body ?? ""
+            content.sound = .default
+            let req = UNNotificationRequest(identifier: UUID().uuidString, content: content,
+                                            trigger: UNTimeIntervalNotificationTrigger(timeInterval: 0.1, repeats: false))
+            center.add(req) { error in
+                if let error = error {
+                    invoke.resolve(["available": false, "reason": error.localizedDescription])
+                } else {
+                    invoke.resolve(["available": true])
+                }
+            }
+        }
     }
 }
 

@@ -8,16 +8,16 @@ const warnNote = (t) => `<div class="warn">${ic('warn', 16)}<span>${t}</span></d
 const LAB = {
   'NFC': ['nfc', ['NFC reader','Copy tag','Paste tag','Tag scanner','NDEF viewer','NDEF builder','Write text','Write URL','Write Wi-Fi','Write vCard','Write phone number','Write SMS','Write email','Write location','Write calendar event','Write app link','Write social profile','Write Bluetooth pairing','Write chat link','Write payment link','Tag cloner (NDEF)','Tag formatter','Tag eraser','Tag lock (read-only)','NTAG password protect','NTAG memory dump','NTAG counter','Originality signature check','Ultralight reader','ISO 15693 reader','FeliCa reader','APDU console','Tag type identifier','Tag capacity check','Tag speed test','Tag health test','Scan history','Saved tags','Tag templates','Batch writer','Tag diff','Tag inventory','Tag labels','Tap automation','Wi-Fi share card','Contact card','Pet chip reader','Library tag reader','Check-in tags','Tag scavenger hunt','Geocache tags','Business card designer','Tag QR twin']],
   'Bluetooth': ['bluetooth', ['Device radar','BLE scanner','RSSI graph','Fox hunt','Proximity alarm','Tracker detector','Tracker alert log','iBeacon scanner','iBeacon broadcaster','Eddystone viewer','Advertisement decoder','GATT explorer','Characteristic read / write','Service UUID lookup','Company ID lookup','BLE serial terminal','Battery level reader','Heart-rate viewer','Device history','Signal heatmap','BLE logger']],
-  'Remote': ['remote', ['Remote PC','Controller','Screen view','Display on PC','TV remote','Wake-on-LAN','SSH terminal','VNC viewer','RDP viewer','Home Assistant panel','MQTT dashboard','Webhook buttons','HTTP button board','Shortcuts runner','Camera shutter remote','Minecraft RCON console','Linux box macros','Serial over BLE','ESP32 control panel','Smart plug control','Light control (local)']],
-  'Share': ['link', ['App inject','Wireless Share','USB file access','AirDrop to device']],
+  'Remote': ['remote', ['Remote PC','Open page on PC','Controller','Screen view','Display on PC','TV remote','Wake-on-LAN','SSH terminal','VNC viewer','RDP viewer','Home Assistant panel','MQTT dashboard','Webhook buttons','HTTP button board','Shortcuts runner','Camera shutter remote','Minecraft RCON console','Linux box macros','Serial over BLE','ESP32 control panel','Smart plug control','Light control (local)']],
+  'Share': ['link', ['App inject','Injected apps','Wireless Share','USB file access','AirDrop to device']],
   'Network': ['radar', ['LAN scanner','Port scanner','Netcat','Service banner grabber','Bonjour browser','SSDP / UPnP finder','Ping sweep','Traceroute','DNS lookup','Reverse DNS','Whois','TLS inspector','Certificate inspector','HTTP header viewer','Email header analyser','Wi-Fi info','Router finder','Latency monitor','Speed test','Bandwidth meter','Public IP','ASN lookup','Subnet calculator','MAC vendor lookup','Captive portal checker','Network map','MTU test','IPv6 checker','DNS leak test','DoH/DoT tester','CVE lookup','Shodan lookup']],
-  'Crypto & CTF': ['hash', ['Hash generator','Hash identifier','HMAC','Base converter','Base64','Base32','Base58 / Base85','Hex viewer','Magic bytes identifier','File entropy','Strings extractor','Cipher lab','Cipher brute-forcer','Caesar / ROT','XOR tool','Morse code','Binary text','URL encode','HTML entities','JWT decoder','JWT builder','Bcrypt/Argon2 verifier','Steganography hide','Steganography extract','EXIF viewer','QR decoder','Password strength','Passphrase generator','One-time pad','AES text encrypt','RSA keygen','Checksum verifier','UUID analyser','Timestamp decoder','Regex tester','CTF cheatsheets','Frequency analysis','Wordlist builder','Unicode confusables','Packet capture viewer']],
-  'Signal': ['signal', ['GPS tools','GPS manipulator','Spectrum analyser','Spectrogram','Tone generator','DTMF generator','DTMF decoder','Morse flash','Sound level','Ultrasonic detector','Wi-Fi channel scanner','Magnetometer graph','Metal detector','Accelerometer scope','Gyro scope','Barometer graph','GPS view','Light meter (lux)','Optical morse decoder','Audio scope','Frequency counter','Vibration lab']],
+  'GPS': ['globe', ['GPS tools','GPS manipulator','Where am I','Coordinate converter','Distance & bearing','Waypoints','Speedometer','Altitude & climb','Trip recorder','Compass heading','Route spoof','GPS view']],
+  'Signal': ['signal', ['Spectrum analyser','Spectrogram','Tone generator','DTMF generator','DTMF decoder','Morse flash','Sound level','Ultrasonic detector','Wi-Fi channel scanner','Magnetometer graph','Metal detector','Accelerometer scope','Gyro scope','Barometer graph','Light meter (lux)','Optical morse decoder','Audio scope','Frequency counter','Vibration lab']],
   'Modules': ['chip', ['Connect module','ESP32 BLE bridge','Flipper Zero companion','Sub-GHz via module','Infrared via module','Wi-Fi scan via module','Serial terminal','GPIO panel','Logic analyser viewer','USB-C serial','Pairing manager','Module log recorder','Script runner']],
 };
 const DATA = { lab: LAB };
 const HUE = { lab: 286 };
-const IMAP = { 'NDEF builder': 'tag', 'Device radar': 'radar', 'Wake-on-LAN': 'power', 'Hex viewer': 'hexa', 'Cipher lab': 'lock', 'Cipher brute-forcer': 'key', 'Hash identifier': 'hash', 'TV remote': 'screen', 'Remote PC': 'mouse', 'Connect module': 'link', 'Flipper Zero companion': 'chip', 'Wi-Fi info': 'wifi', 'Public IP': 'globe', 'Speed test': 'bolt', 'Netcat': 'terminal', 'JWT builder': 'code', 'Bcrypt/Argon2 verifier': 'lock', 'Packet capture viewer': 'radar', 'Base58 / Base85': 'hash', 'Certificate inspector': 'shield', 'Email header analyser': 'note', 'Shodan lookup': 'globe', 'DoH/DoT tester': 'shield', 'Tracker alert log': 'bluetooth', 'Wi-Fi channel scanner': 'wifi', 'Wireless Share': 'link', 'USB file access': 'folder', 'Controller': 'game', 'Screen view': 'eye', 'Display on PC': 'screen', 'AirDrop to device': 'link', 'JWT builder': 'code', 'Email header analyser': 'note', 'DoH/DoT tester': 'shield', 'Cipher brute-forcer': 'key', 'GPS tools': 'globe', 'GPS manipulator': 'globe', 'App inject': 'down' };
+const IMAP = { 'NDEF builder': 'tag', 'Device radar': 'radar', 'Wake-on-LAN': 'power', 'Hex viewer': 'hexa', 'Cipher lab': 'lock', 'Cipher brute-forcer': 'key', 'Hash identifier': 'hash', 'TV remote': 'screen', 'Remote PC': 'mouse', 'Connect module': 'link', 'Flipper Zero companion': 'chip', 'Wi-Fi info': 'wifi', 'Public IP': 'globe', 'Speed test': 'bolt', 'Netcat': 'terminal', 'JWT builder': 'code', 'Bcrypt/Argon2 verifier': 'lock', 'Packet capture viewer': 'radar', 'Base58 / Base85': 'hash', 'Certificate inspector': 'shield', 'Email header analyser': 'note', 'Shodan lookup': 'globe', 'DoH/DoT tester': 'shield', 'Tracker alert log': 'bluetooth', 'Wi-Fi channel scanner': 'wifi', 'Wireless Share': 'link', 'USB file access': 'folder', 'Controller': 'game', 'Screen view': 'eye', 'Display on PC': 'screen', 'AirDrop to device': 'link', 'JWT builder': 'code', 'Email header analyser': 'note', 'DoH/DoT tester': 'shield', 'Cipher brute-forcer': 'key', 'GPS tools': 'globe', 'GPS manipulator': 'globe', 'App inject': 'down', 'Where am I': 'globe', 'Coordinate converter': 'hash', 'Distance & bearing': 'radar', 'Waypoints': 'tag', 'Speedometer': 'bolt', 'Altitude & climb': 'signal', 'Trip recorder': 'note', 'Compass heading': 'radar', 'Route spoof': 'globe', 'Injected apps': 'folder', 'Open page on PC': 'globe' };
 
 /* ---------- registry: everything that can be a home tile ---------- */
 const REG = {};
@@ -34,13 +34,26 @@ const mk = (ids) => ids.map((id) => ({ id, size: 1 }));
 const DEFAULT = () => ({
   theme: 0, custom: '', layout: 'grid', wall: 0, radius: 24, active: 0, chargeBannerSeen: false,
   screens: [
-    { name: 'Main', tiles: mk(['l:App inject', 'sec:lab', 'l:NFC reader', 'l:Copy tag', 'l:Device radar', 'l:GPS tools', 'l:GPS manipulator', 'l:Remote PC', 'l:TV remote', 'l:LAN scanner', 'l:Netcat', 'l:Wireless Share', 'l:Cipher lab', 'l:Hash identifier', 'l:Wake-on-LAN']) },
-    { name: 'Network', tiles: mk(['l:LAN scanner', 'l:Port scanner', 'l:Netcat', 'l:Whois', 'l:DNS lookup', 'l:CVE lookup', 'l:Certificate inspector', 'l:Shodan lookup']) },
-    { name: 'Crypto', tiles: mk(['l:Cipher lab', 'l:Hash identifier', 'l:Hex viewer', 'l:JWT builder', 'l:Steganography hide', 'l:Wordlist builder']) },
+    { name: 'Main', tiles: mk(['l:App inject', 'sec:lab', 'l:NFC reader', 'l:Copy tag', 'l:Device radar', 'l:GPS tools', 'l:GPS manipulator', 'l:Injected apps', 'l:Remote PC', 'l:TV remote', 'l:LAN scanner', 'l:Netcat', 'l:Wireless Share', 'l:Wake-on-LAN']) },
+    { name: 'GPS', tiles: mk(['l:GPS tools', 'l:GPS manipulator', 'l:Where am I', 'l:Distance & bearing', 'l:Waypoints', 'l:Speedometer', 'l:Trip recorder', 'l:Route spoof']) },
+    { name: 'Network', tiles: mk(['l:LAN scanner', 'l:Port scanner', 'l:Netcat', 'l:Whois', 'l:DNS lookup', 'l:Certificate inspector']) },
   ],
 });
 let S; try { S = JSON.parse(localStorage.getItem(KEY)) || DEFAULT(); } catch { S = DEFAULT(); }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
+/* On upgrade, surface new tools on an existing install without wiping the user's layout:
+   add any tile in this list that isn't already placed on some screen to the first screen. */
+const MIG_VER = 2;
+(function migrateTiles() {
+  try {
+    if (S.tileMig === MIG_VER || !S.screens || !S.screens.length) { S.tileMig = MIG_VER; return; }
+    const want = ['l:App inject', 'l:Injected apps', 'l:GPS tools', 'l:GPS manipulator', 'l:Where am I', 'l:Distance & bearing', 'l:Waypoints', 'l:Speedometer', 'l:Trip recorder', 'l:Route spoof', 'l:Open page on PC'];
+    const have = new Set(S.screens.flatMap((sc) => (sc.tiles || []).map((t) => t.id)));
+    const add = want.filter((id) => !have.has(id)).map((id) => ({ id, size: 1 }));
+    if (add.length) S.screens[0].tiles = S.screens[0].tiles.concat(add);
+    S.tileMig = MIG_VER; save();
+  } catch { S.tileMig = MIG_VER; }
+})();
 const THEMES = [['Violet', '#a78bfa', '#7c3aed', '#4c1d95'], ['Lavender', '#c4b5fd', '#8b5cf6', '#5b21b6'], ['Indigo', '#818cf8', '#4f46e5', '#312e81'], ['Orchid', '#e879f9', '#c026d3', '#701a75'], ['Grape', '#b794f6', '#6b21a8', '#3b0764']];
 const WALLS = [['Aurora', '#07050f', 1], ['Void', '#000000', .45], ['Plum', '#12061f', 1.2], ['Midnight', '#050818', .9]];
 /* any-colour theming: the user picks one hex colour, we derive a light/mid/dark trio from it */
@@ -61,6 +74,18 @@ function go(r, push = true) { leave(); if (push && route) stack.push(route); rou
 function back() { leave(); route = stack.pop() || { tab: 'home' }; edit = false; render(); }
 function tab(t) { stack.length = 0; go({ tab: t }, false); }
 function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 1800); }
+/* Rich notification: a custom in-app banner when the app is open; a real iOS notification
+   (via the native plugin) when the app is in the background. */
+function notify(title, body, kind) {
+  const bg = (typeof document !== 'undefined' && document.hidden);
+  if (bg && typeof notifyNative === 'function') { try { notifyNative(title, body); return; } catch {} }
+  let host = $('#notif');
+  if (!host) { host = h('<div id="notif" style="position:fixed;left:12px;right:12px;top:10px;z-index:10000;display:flex;flex-direction:column;gap:8px;pointer-events:none"></div>'); document.body.appendChild(host); }
+  const col = kind === 'warn' ? 'var(--a3)' : kind === 'err' ? '#7f1d1d' : 'var(--a2)';
+  const card = h(`<div style="pointer-events:auto;background:var(--card,#16161c);border:1px solid var(--line,#24242d);border-left:4px solid ${col};border-radius:14px;padding:11px 13px;box-shadow:0 8px 28px rgba(0,0,0,.45);transform:translateY(-8px);opacity:0;transition:.22s"><b style="display:block;font-size:14px">${esc(title)}</b>${body ? `<span class="dim small">${esc(body)}</span>` : ''}</div>`);
+  host.append(card); requestAnimationFrame(() => { card.style.transform = 'none'; card.style.opacity = '1'; });
+  setTimeout(() => { card.style.opacity = '0'; card.style.transform = 'translateY(-8px)'; setTimeout(() => card.remove(), 240); }, 4200);
+}
 function sheet(html) { $('#sheet').innerHTML = html; $('#phone').classList.add('show'); }
 function closeSheet() { $('#phone').classList.remove('show'); $('#sheetBack').onclick = () => closeSheet(); }
 const _sb = () => closeSheet();
@@ -73,7 +98,7 @@ const COMPANION_URL = 'https://github.com/yeeboein/Uirlis/releases/latest';
 const openCompanionLink = () => { try { window.open(COMPANION_URL, '_blank'); } catch { location.href = COMPANION_URL; } };
 
 /* ---------- in-app updater ---------- */
-const APPVER = '0.1.1'; // kept in step with src-tauri/tauri.conf.json by the build
+const APPVER = '0.1.2'; // kept in step with src-tauri/tauri.conf.json by the build
 const GH_REPO = 'yeeboein/Uirlis';
 // AltStore / SideStore read a source JSON and then update sideloaded apps on their own.
 const ALT_SOURCE = `https://raw.githubusercontent.com/${GH_REPO}/main/altstore-source.json`;
@@ -335,7 +360,10 @@ IMPL['NFC reader'] = (v) => {
       else msg.textContent = 'Scan ended: ' + m;
     }
   };
-  v.append(stage, msg, b, h('<div style="height:14px"></div>'), out, h(`<div style="margin-top:12px">${warnNote('On iPhone this uses CoreNFC to read NDEF tags. iOS cannot emulate cards or read MIFARE Classic. In the browser preview it shows sample data.')}</div>`));
+  const banner = h('<div style="margin-top:12px"></div>');
+  v.append(stage, msg, b, h('<div style="height:14px"></div>'), out, banner, h(`<div style="margin-top:12px">${warnNote('On iPhone this uses CoreNFC to read NDEF tags. iOS cannot emulate cards or read MIFARE Classic. In the browser preview it shows sample data.')}</div>`));
+  // Up-front availability check so NFC never just looks broken.
+  if (hasNative()) nfcAvailNative().then((r) => { if (r && r.available === false) banner.innerHTML = warnNote('NFC is turned off for this install. iPhone only enables NFC when the app is signed with a PAID Apple Developer certificate — a free Apple ID (AltStore/SideStore free) cannot get the NFC entitlement, so iOS reports it unavailable. The entitlement is already in the build; sign with a paid cert to turn it on.'); }).catch(() => {});
 };
 alias(['Tag scanner', 'NDEF viewer', 'Tag type identifier', 'Ultralight reader', 'ISO 15693 reader', 'FeliCa reader', 'Pet chip reader', 'Library tag reader'], 'NFC reader');
 const URIP = [['https://www.', 2], ['http://www.', 1], ['https://', 4], ['http://', 3], ['tel:', 5], ['mailto:', 6]];
@@ -417,7 +445,10 @@ IMPL['Device radar'] = (v) => {
     rows.push(['ID', d.id || '(hidden by iOS)']);
     return `<div class="kv" style="margin-top:8px">${rows.map(([k, val]) => `<b>${esc(k)}</b><span style="white-space:pre-wrap">${esc(val)}</span>`).join('')}</div>`;
   };
+  let lastDevs = [];
   const render2 = (devs, note) => {
+    lastDevs = devs || [];
+    if (mapOn) buildMap();
     list.innerHTML = ''; head.textContent = note + (devs.length ? ` (${devs.length})` : '');
     if (!devs.length) { list.append(h('<div class="hint">No devices found. Move closer and scan again.</div>')); r.querySelectorAll('.dot').forEach((d) => d.remove()); return; }
     plot(devs);
@@ -437,7 +468,32 @@ IMPL['Device radar'] = (v) => {
     r.classList.remove('scanning'); b.disabled = false;
   };
   b.onclick = scan;
-  v.append(r, b, head, list, h(`<div style="margin-top:6px">${warnNote('Uses CoreBluetooth to list advertising BLE devices, signal and advertised details. iOS hides hardware MAC addresses. Tap a device for full details.')}</div>`));
+  // Map view: plot your location, and devices around you at their estimated distance.
+  let mapOn = false, radarMap = null;
+  const mapWrap = h('<div style="display:none;margin-top:4px"></div>');
+  const plotDevsOn = (m) => {
+    m.el.querySelectorAll('.bledot').forEach((x) => x.remove());
+    const mpp = 156543.03392 * Math.cos(m.lat * Math.PI / 180) / Math.pow(2, m.z);
+    lastDevs.forEach((d, i) => {
+      const dist = d.distanceM != null ? d.distanceM : Math.pow(10, ((d.txPower || -59) - d.rssi) / 20);
+      const ang = (i * 61) % 360, a = ang * Math.PI / 180;
+      const px = Math.max(-140, Math.min(140, Math.sin(a) * dist / mpp)), py = Math.max(-140, Math.min(140, -Math.cos(a) * dist / mpp));
+      const dot = h(`<i class="dot bledot" title="${esc(d.name || 'Unknown')}" style="position:absolute;left:calc(50% + ${px}px - 5px);top:calc(50% + ${py}px - 5px);z-index:4"></i>`);
+      m.el.append(dot);
+    });
+  };
+  const buildMap = () => {
+    if (typeof slippyMap !== 'function') { mapWrap.innerHTML = '<div class="hint">Map unavailable</div>'; return; }
+    mapWrap.innerHTML = '';
+    // Build immediately at a default centre; recenter when GPS arrives so it never dead-locks.
+    const m = slippyMap({ lat: 53.3498, lon: -6.2603, z: 17, height: 300 });
+    mapWrap.append(m.el, h(`<div style="margin-top:6px">${warnNote('Your position is the centre pin. BLE adverts carry no direction, so devices are placed at their estimated distance (from signal strength) at spread-out angles — the distance is rough, the bearing is not real. Allow location to centre the map on you.')}</div>`));
+    plotDevsOn(m);
+    if ('geolocation' in navigator) navigator.geolocation.getCurrentPosition((p) => { if (!mapOn) return; m.setCenter(p.coords.latitude, p.coords.longitude); plotDevsOn(m); }, () => {}, { enableHighAccuracy: true, timeout: 12000 });
+  };
+  const viewSeg = h('<div class="seg glass" style="margin-top:12px"><button class="on" data-v="radar">Radar</button><button data-v="map">Map</button></div>');
+  viewSeg.querySelectorAll('button').forEach((x) => (x.onclick = () => { mapOn = x.dataset.v === 'map'; viewSeg.querySelectorAll('button').forEach((y) => y.classList.toggle('on', y === x)); r.style.display = mapOn ? 'none' : ''; mapWrap.style.display = mapOn ? '' : 'none'; if (mapOn) buildMap(); }));
+  v.append(r, mapWrap, viewSeg, b, head, list, h(`<div style="margin-top:6px">${warnNote('Uses CoreBluetooth to list advertising BLE devices, signal and advertised details. iOS hides hardware MAC addresses. Tap a device for full details.')}</div>`));
   // Auto-scan on open (device); preview shows labelled sample.
   if (hasNative()) scan(); else render2(sample, 'Sample (open on iPhone to scan)');
 };

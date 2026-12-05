@@ -4,6 +4,7 @@ const COMMANDS: &[&str] = &[
     "nfc_write",
     "ble_available",
     "ble_scan",
+    "notify",
 ];
 
 fn main() {

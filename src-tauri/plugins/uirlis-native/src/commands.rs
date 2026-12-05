@@ -1,7 +1,7 @@
 use serde_json::Value;
 use tauri::{AppHandle, Runtime};
 
-use crate::models::{ScanRequest, WriteRequest};
+use crate::models::{NotifyRequest, ScanRequest, WriteRequest};
 use crate::{Result, UirlisNativeExt};
 
 #[tauri::command]
@@ -27,4 +27,9 @@ pub(crate) async fn ble_available<R: Runtime>(app: AppHandle<R>) -> Result<Value
 #[tauri::command]
 pub(crate) async fn ble_scan<R: Runtime>(app: AppHandle<R>, payload: ScanRequest) -> Result<Value> {
     app.uirlis_native().ble_scan(payload)
+}
+
+#[tauri::command]
+pub(crate) async fn notify<R: Runtime>(app: AppHandle<R>, payload: NotifyRequest) -> Result<Value> {
+    app.uirlis_native().notify(payload)
 }

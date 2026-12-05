@@ -101,6 +101,8 @@ IMPL['App inject'] = (v) => {
   const go2 = h(`<button class="btn full" style="margin-top:14px">${ic('down', 18)} Inject to a running PC</button>`);
   const fresh = h(`<button class="btn alt full" style="margin-top:8px">${ic('link', 17)} Set up a new PC — open GitHub</button>`);
   const boot = h('<div style="margin-top:10px;display:none"></div>');
+  const bar = h('<div style="margin-top:12px;height:8px;border-radius:6px;background:var(--line,#24242d);overflow:hidden;display:none"><i style="display:block;height:100%;width:30%;border-radius:6px;background:linear-gradient(90deg,var(--a2),var(--a1));animation:uload 1.1s infinite"></i></div>');
+  if (!document.getElementById('uload-kf')) { const st = h('<style id="uload-kf">@keyframes uload{0%{margin-left:-35%}100%{margin-left:100%}}</style>'); document.head.appendChild(st); }
   const out = h('<div class="dim small" style="margin-top:10px"></div>');
   seg.querySelectorAll('button').forEach((b) => (b.onclick = () => {
     mode = b.dataset.m; seg.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
@@ -124,9 +126,12 @@ IMPL['App inject'] = (v) => {
         file = await desktopAppFile(p.platform);
       }
       out.textContent = `Waiting for the PC to accept ${file.name} (${fmtB(file.bytes.length)})…`;
+      bar.style.display = '';
       const r = await rcv('/file', { name: file.name, b64: u8b64(file.bytes) }, 180000);
-      out.textContent = r.ok ? `Accepted. Saved to ${r.saved}` + (file.kind === 'script' ? ' (Python version: needs Python on the PC)' : '') : 'The PC rejected it. Nothing was saved.';
-    } catch (e) { out.textContent = 'Could not inject: ' + e.message; }
+      bar.style.display = 'none';
+      if (r.ok) { out.textContent = `Accepted. Saved to ${r.saved}` + (file.kind === 'script' ? ' (Python version: needs Python on the PC)' : ''); notify('Injection accepted', `${file.name} was saved on the PC`, 'ok'); }
+      else { out.textContent = 'The PC rejected it. Nothing was saved.'; notify('Injection rejected', `${file.name} was not saved`, 'warn'); }
+    } catch (e) { bar.style.display = 'none'; out.textContent = 'Could not inject: ' + e.message; }
     finally { go2.disabled = false; }
   };
   fresh.onclick = () => {
@@ -139,7 +144,7 @@ IMPL['App inject'] = (v) => {
     boot.append(cp);
     out.textContent = `Run it on that PC once, then Inject works for everything after.`;
   };
-  v.append(seg, osSeg, uirlisInfo, pick, go2, fresh, boot, out, h(`<div style="margin-top:12px">${warnNote('Inject sends to a PC already running the receiver, which shows "Accept or reject App Injection" first — reject and nothing is saved. A fresh PC has nothing listening, so there the button opens GitHub and gives a one-line install for the person at that PC to run once; it cannot install itself.')}</div>`));
+  v.append(seg, osSeg, uirlisInfo, pick, go2, fresh, boot, bar, out, h(`<div style="margin-top:12px">${warnNote('Inject sends to a PC already running the receiver, which shows "Accept or reject App Injection" first — reject and nothing is saved. A fresh PC has nothing listening, so there the button opens GitHub and gives a one-line install for the person at that PC to run once; it cannot install itself.')}</div>`));
 };
 
 /* ---------- Wireless Share: send a file to the computer running the receiver ---------- */
@@ -196,39 +201,65 @@ IMPL['Controller'] = (v) => {
     base.addEventListener('pointerup', end); base.addEventListener('pointercancel', end);
     return base;
   };
+  let editMode = false;
+  S.padPos = S.padPos || { Xbox: {}, PS5: {} };
+  const posMap = () => (S.padPos[mode] = S.padPos[mode] || {});
+  const place = (el, key) => { el.dataset.k = key; const p = posMap()[key]; if (p) { el.style.left = p.left + 'px'; el.style.top = p.top + 'px'; el.style.right = 'auto'; el.style.bottom = 'auto'; } return el; };
+  const makeEditable = (brick) => {
+    brick.querySelectorAll('[data-k]').forEach((el) => {
+      el.style.outline = '2px dashed var(--a2)';
+      const shield = h('<div style="position:absolute;inset:0;z-index:20;cursor:move;touch-action:none"></div>');
+      el.appendChild(shield);
+      let sx, sy, sl, st2;
+      shield.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); shield.setPointerCapture(e.pointerId); sx = e.clientX; sy = e.clientY; sl = el.offsetLeft; st2 = el.offsetTop; });
+      shield.addEventListener('pointermove', (e) => { if (sx == null) return; el.style.left = (sl + e.clientX - sx) + 'px'; el.style.top = (st2 + e.clientY - sy) + 'px'; el.style.right = 'auto'; el.style.bottom = 'auto'; });
+      const up = () => { if (sx == null) return; sx = null; posMap()[el.dataset.k] = { left: el.offsetLeft, top: el.offsetTop }; save(); };
+      shield.addEventListener('pointerup', up); shield.addEventListener('pointercancel', up);
+    });
+  };
   const draw = () => {
     const L = PAD_LAYOUTS[mode];
     pad.innerHTML = '';
-    const close = h(`<button class="glass" style="position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:5;padding:6px 16px;border-radius:12px;font-size:12px">Close controller</button>`);
+    const close = h(`<button class="glass" style="position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:30;padding:6px 16px;border-radius:12px;font-size:12px">${ic('chev', 14).replace('<svg ', '<svg style="transform:rotate(90deg);vertical-align:middle" ')} Back</button>`);
     close.onclick = () => { pad.style.display = 'none'; };
     pad.append(close);
+    const ed = h(`<button class="glass" style="position:absolute;top:10px;right:14px;z-index:30;padding:6px 14px;border-radius:12px;font-size:12px">${editMode ? 'Done' : 'Edit layout'}</button>`);
+    ed.onclick = () => { editMode = !editMode; draw(); };
+    pad.append(ed);
+    if (editMode) {
+      const rst = h(`<button class="glass" style="position:absolute;top:10px;left:14px;z-index:30;padding:6px 14px;border-radius:12px;font-size:12px">Reset</button>`);
+      rst.onclick = () => { S.padPos[mode] = {}; save(); draw(); };
+      pad.append(rst);
+      pad.append(h('<div style="position:absolute;bottom:8px;left:50%;transform:translateX(-50%);z-index:30;color:var(--a2);font-size:12px">Drag any control to move it, then tap Done</div>'));
+    }
     const brick = h(`<div style="position:absolute;inset:0;padding:18px;box-sizing:border-box"></div>`);
     pad.append(brick);
     const bumperStyle = 'position:absolute;top:14px;width:120px;height:40px;border-radius:12px;font-weight:700;font-size:15px';
     const trigStyle = 'position:absolute;top:60px;width:120px;height:46px;border-radius:12px;font-weight:700;font-size:15px';
-    brick.append(mkBtn(L.shoulder[0], 'glass', bumperStyle + ';left:18px', () => press(L.shoulder[0], true), () => press(L.shoulder[0], false)));
-    brick.append(mkBtn(L.shoulder[1], 'glass', bumperStyle + ';right:18px', () => press(L.shoulder[1], true), () => press(L.shoulder[1], false)));
-    brick.append(mkBtn(mode === 'PS5' ? 'L2' : 'LT', 'glass', trigStyle + ';left:18px', () => trig('L', 1), () => trig('L', 0)));
-    brick.append(mkBtn(mode === 'PS5' ? 'R2' : 'RT', 'glass', trigStyle + ';right:18px', () => trig('R', 1), () => trig('R', 0)));
+    brick.append(place(mkBtn(L.shoulder[0], 'glass', bumperStyle + ';left:18px', () => press(L.shoulder[0], true), () => press(L.shoulder[0], false)), 'lb'));
+    brick.append(place(mkBtn(L.shoulder[1], 'glass', bumperStyle + ';right:18px', () => press(L.shoulder[1], true), () => press(L.shoulder[1], false)), 'rb'));
+    brick.append(place(mkBtn(mode === 'PS5' ? 'L2' : 'LT', 'glass', trigStyle + ';left:18px', () => trig('L', 1), () => trig('L', 0)), 'lt'));
+    brick.append(place(mkBtn(mode === 'PS5' ? 'R2' : 'RT', 'glass', trigStyle + ';right:18px', () => trig('R', 1), () => trig('R', 0)), 'rt'));
     // left stick
-    const ls = mkStick('axis'); ls.style.left = '30px'; ls.style.top = '120px'; brick.append(ls);
+    const ls = mkStick('axis'); ls.style.left = '30px'; ls.style.top = '120px'; brick.append(place(ls, 'ls'));
     // d-pad lower-left
-    const dpad = h(`<div style="position:absolute;left:44px;bottom:28px;width:130px;height:130px"></div>`); brick.append(dpad);
+    const dpad = h(`<div style="position:absolute;left:44px;bottom:28px;width:130px;height:130px"></div>`); brick.append(place(dpad, 'dpad'));
     const dStyle = 'position:absolute;width:42px;height:42px;border-radius:10px';
     [['Up', 44, 0, 180], ['Down', 44, 88, 0], ['Left', 0, 44, 90], ['Right', 88, 44, -90]].forEach(([b, x, y, rot]) => dpad.append(mkBtn(ic('chev', 18).replace('<svg ', `<svg style="transform:rotate(${rot}deg)" `), 'glass', `${dStyle};left:${x}px;top:${y}px`, () => press('D' + b, true), () => press('D' + b, false))));
     // face buttons lower-right
-    const faces = h(`<div style="position:absolute;right:36px;top:116px;width:150px;height:150px"></div>`); brick.append(faces);
+    const faces = h(`<div style="position:absolute;right:36px;top:116px;width:150px;height:150px"></div>`); brick.append(place(faces, 'faces'));
     L.face.forEach(([label, col, x, y]) => faces.append(mkBtn(`<b style="color:${col};font-size:19px">${label}</b>`, 'glass', `position:absolute;left:${x - 12}%;top:${y - 12}%;width:48px;height:48px;border-radius:50%`, () => press(label, true), () => press(label, false))));
     // right stick lower-right under faces
-    const rs = mkStick('axis2'); rs.style.right = '40px'; rs.style.bottom = '24px'; brick.append(rs);
+    const rs = mkStick('axis2'); rs.style.right = '40px'; rs.style.bottom = '24px'; brick.append(place(rs, 'rs'));
     // centre menu buttons + guide, in the empty middle of the brick
     const midStyle = 'position:absolute;top:48%;width:72px;height:36px;border-radius:10px;font-size:11px';
-    brick.append(mkBtn(L.mid[0][0], 'glass', midStyle + ';left:calc(50% - 112px)', () => press(L.mid[0][0], true), () => press(L.mid[0][0], false)));
-    brick.append(mkBtn(L.mid[1][0], 'glass', midStyle + ';right:calc(50% - 112px)', () => press(L.mid[1][0], true), () => press(L.mid[1][0], false)));
-    brick.append(mkBtn('◉', 'glass', 'position:absolute;top:calc(48% - 7px);left:50%;transform:translateX(-50%);width:50px;height:50px;border-radius:50%;font-size:20px', () => press('Guide', true), () => press('Guide', false)));
+    brick.append(place(mkBtn(L.mid[0][0], 'glass', midStyle + ';left:calc(50% - 112px)', () => press(L.mid[0][0], true), () => press(L.mid[0][0], false)), 'mid0'));
+    brick.append(place(mkBtn(L.mid[1][0], 'glass', midStyle + ';right:calc(50% - 112px)', () => press(L.mid[1][0], true), () => press(L.mid[1][0], false)), 'mid1'));
+    brick.append(place(mkBtn('◉', 'glass', 'position:absolute;top:calc(48% - 7px);left:50%;transform:translateX(-50%);width:50px;height:50px;border-radius:50%;font-size:20px', () => press('Guide', true), () => press('Guide', false)), 'guide'));
     // stick-click: double-tap the sticks presses LS/RS
     ls.addEventListener('dblclick', () => { press('LS', true); setTimeout(() => press('LS', false), 120); });
     rs.addEventListener('dblclick', () => { press('RS', true); setTimeout(() => press('RS', false), 120); });
+    if (editMode) makeEditable(brick);
   };
   open.onclick = () => { pad.style.display = 'block'; draw(); };
   sel.querySelectorAll('button').forEach((b) => (b.onclick = () => { mode = b.dataset.m; sel.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); if (pad.style.display === 'block') draw(); }));

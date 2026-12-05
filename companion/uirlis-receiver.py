@@ -41,6 +41,8 @@ ap.add_argument("--token", default=os.environ.get("UIRLIS_TOKEN") or secrets.tok
 ap.add_argument("--dry-run", action="store_true", help="print actions instead of performing them")
 ap.add_argument("--no-gui", action="store_true", help="run headless (console only), no window")
 ap.add_argument("--save-dir", default=None, help="override the folder incoming files default to")
+ap.add_argument("--install-autostart", action="store_true", help="start the receiver automatically at login, then exit")
+ap.add_argument("--remove-autostart", action="store_true", help="stop starting the receiver at login, then exit")
 args = ap.parse_args()
 
 
@@ -64,9 +66,19 @@ _cfg = load_config()
 STATE = {
     "save_dir": args.save_dir or _cfg.get("save_dir") or os.path.join(HERE, "Uirlis-Received"),
     "outbox": [],  # list of {"name": str, "path": str}
+    "accepted": _cfg.get("accepted", []),  # injects the user accepted: [{"name","path","at","exe"}]
     "log": [],
     "gui_log_widget": None,
 }
+
+
+def remember_accepted(name, path):
+    is_exe = os.path.splitext(name)[1].lower() in EXE_EXTS
+    STATE["accepted"] = [a for a in STATE["accepted"] if a.get("path") != path]
+    STATE["accepted"].insert(0, {"name": name, "path": path, "at": int(time.time()), "exe": is_exe})
+    STATE["accepted"] = STATE["accepted"][:50]
+    _cfg["accepted"] = STATE["accepted"]
+    save_config(_cfg)
 
 
 def log(msg):
@@ -155,57 +167,71 @@ def open_with_os(path):
         return False
 
 
-def gps_set(lat, lon):
-    """Set this computer's PAIRED iPhone location using Apple's developer 'simulate location'
-    feature, driven over USB by pymobiledevice3. Affects every app on the phone until cleared.
-    The phone must be plugged into this computer and trusted. iOS 17+ needs the tunnel, which
-    needs admin/sudo, so we try the modern command first and fall back to the older one."""
-    if args.dry_run:
-        log(f"[dry-run] would set phone location to {lat}, {lon}")
-        return True, "(dry run)"
-    attempts = [
-        ["pymobiledevice3", "developer", "dvt", "simulate-location", "set", "--", str(lat), str(lon)],
-        [sys.executable, "-m", "pymobiledevice3", "developer", "dvt", "simulate-location", "set", "--", str(lat), str(lon)],
-    ]
-    last = "pymobiledevice3 not found. On the PC run:  pip install pymobiledevice3"
-    for cmd in attempts:
+FROZEN = getattr(sys, "frozen", False)
+PMD3_HELP = ("pymobiledevice3 not found on this PC. Install Python from python.org, then run:  "
+             "pip install pymobiledevice3   (the receiver .exe cannot bundle it).")
+
+
+def _pmd3_bases():
+    """Command prefixes to try for pymobiledevice3, best first. NEVER use sys.executable when we
+    are a PyInstaller .exe -- there sys.executable is THIS receiver, so '-m pymobiledevice3' just
+    prints the receiver's own usage. Use the standalone command and real Python launchers instead."""
+    bases = [["pymobiledevice3"]]
+    for py in (["py", "-3"], ["python"], ["python3"]):
+        bases.append(py + ["-m", "pymobiledevice3"])
+    if not FROZEN:
+        bases.append([sys.executable, "-m", "pymobiledevice3"])
+    return bases
+
+
+def _run_pmd3(sub_args, ok_log):
+    last = PMD3_HELP
+    any_found = False
+    for base in _pmd3_bases():
+        cmd = base + sub_args
         try:
-            r = subprocess.run(cmd, capture_output=True, text=True, timeout=40)
-            out = (r.stdout + r.stderr).strip()
-            if r.returncode == 0:
-                log(f"[gps] Set phone location to {lat}, {lon}")
-                return True, out or "Location set"
-            last = out or f"exit {r.returncode}"
+            r = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
         except FileNotFoundError:
             continue
         except Exception as e:
             last = str(e)
-    log(f"[gps] Could not set location: {last}")
+            continue
+        any_found = True
+        out = (r.stdout + r.stderr).strip()
+        # A launcher that exists but has no pymobiledevice3 prints a ModuleNotFound / usage error.
+        if r.returncode == 0:
+            log(ok_log)
+            return True, out or ok_log
+        if "No module named" in out or "usage:" in out.lower():
+            last = PMD3_HELP
+            continue
+        last = out or f"exit {r.returncode}"
+    if not any_found:
+        last = PMD3_HELP
     return False, last
+
+
+def gps_set(lat, lon):
+    """Set this computer's PAIRED iPhone location using Apple's developer 'simulate location'
+    feature, driven over USB by pymobiledevice3. Affects every app on the phone until cleared.
+    The phone must be plugged into this computer and trusted; iOS 17+ needs the receiver started
+    with admin/sudo for the tunnel, and Developer Mode on the phone."""
+    if args.dry_run:
+        log(f"[dry-run] would set phone location to {lat}, {lon}")
+        return True, "(dry run)"
+    ok, msg = _run_pmd3(["developer", "dvt", "simulate-location", "set", "--", str(lat), str(lon)],
+                        f"[gps] Set phone location to {lat}, {lon}")
+    if not ok:
+        log(f"[gps] Could not set location: {msg}")
+    return ok, msg
 
 
 def gps_clear():
     if args.dry_run:
         log("[dry-run] would clear simulated phone location")
         return True, "(dry run)"
-    attempts = [
-        ["pymobiledevice3", "developer", "dvt", "simulate-location", "clear"],
-        [sys.executable, "-m", "pymobiledevice3", "developer", "dvt", "simulate-location", "clear"],
-    ]
-    last = "pymobiledevice3 not found"
-    for cmd in attempts:
-        try:
-            r = subprocess.run(cmd, capture_output=True, text=True, timeout=40)
-            out = (r.stdout + r.stderr).strip()
-            if r.returncode == 0:
-                log("[gps] Cleared simulated location (back to real GPS)")
-                return True, out or "Cleared"
-            last = out or f"exit {r.returncode}"
-        except FileNotFoundError:
-            continue
-        except Exception as e:
-            last = str(e)
-    return False, last
+    return _run_pmd3(["developer", "dvt", "simulate-location", "clear"],
+                     "[gps] Cleared simulated location (back to real GPS)")
 
 
 def unique_path(folder, name):
@@ -408,6 +434,9 @@ class H(BaseHTTPRequestHandler):
             self._send(200, {"macros": sorted(macros())})
         elif path == "/screenshot":
             self.do_screenshot()
+        elif path == "/injected":
+            items = [a for a in STATE["accepted"] if os.path.exists(a.get("path", ""))]
+            self._send(200, {"apps": [{"name": a["name"], "at": a.get("at", 0), "exe": a.get("exe", False)} for a in items]})
         elif path == "/outbox":
             self._send(200, {"files": [{"i": i, "name": f["name"], "size": os.path.getsize(f["path"]) if os.path.exists(f["path"]) else 0} for i, f in enumerate(STATE["outbox"])]})
         elif path == "/outbox/fetch":
@@ -473,9 +502,45 @@ class H(BaseHTTPRequestHandler):
                 saved = accept_drop(name, raw)
                 if saved is None:
                     return self._send(200, {"ok": False, "saved": "declined"})
+                remember_accepted(os.path.basename(saved), saved)
                 return self._send(200, {"ok": True, "saved": saved})
             elif p == "/pad":
                 gamepad_event(d)
+                return self._send(200, {"ok": True})
+            elif p == "/open":
+                target = str(d.get("name", ""))
+                item = next((a for a in STATE["accepted"] if a.get("name") == target and os.path.exists(a.get("path", ""))), None)
+                if not item:
+                    return self._send(200, {"ok": False, "message": "That app is not on this PC any more"})
+                if args.dry_run:
+                    log(f"[dry-run] would open {item['path']}")
+                    return self._send(200, {"ok": True, "message": "(dry run)"})
+                # Programs get a confirm prompt on the PC first; plain files just open.
+                if item.get("exe"):
+                    try:
+                        import tkinter
+                        from tkinter import messagebox
+                        root = tkinter._default_root or tkinter.Tk()
+                        allow = messagebox.askyesno("Open on this PC?", f"Your phone wants to open:\n\n{item['name']}\n\nOpen (run) it now?")
+                        if not (tkinter._default_root is root):
+                            pass
+                    except Exception:
+                        allow = True
+                    if not allow:
+                        log(f"[open] Rejected opening {item['name']}")
+                        return self._send(200, {"ok": False, "message": "You rejected it on the PC"})
+                ok = open_with_os(item["path"])
+                log(f"[open] Opened {item['name']}" if ok else f"[open] Could not open {item['name']}")
+                return self._send(200, {"ok": ok, "message": "Opened on the PC" if ok else "The PC could not open it"})
+            elif p == "/openurl":
+                url = str(d.get("url", "")).strip()
+                if not (url.startswith("http://") or url.startswith("https://")):
+                    return self._send(400, {"error": "url must start with http(s)://"})
+                if args.dry_run:
+                    log(f"[dry-run] would open url {url}")
+                else:
+                    webbrowser.open(url)
+                    log(f"[openurl] Opened {url}")
                 return self._send(200, {"ok": True})
             elif p == "/gps":
                 try:
@@ -517,6 +582,85 @@ class H(BaseHTTPRequestHandler):
             return self._send(200, {"b64": base64.b64encode(buf.getvalue()).decode(), "w": real_w, "h": real_h})
         except Exception as e:
             self._send(400, {"error": str(e)})
+
+
+def _launch_command():
+    """How to relaunch this receiver at login."""
+    if FROZEN:
+        return f'"{sys.executable}"'
+    py = sys.executable
+    # Prefer pythonw on Windows so no console window pops up at login.
+    if platform.system() == "Windows":
+        pw = os.path.join(os.path.dirname(py), "pythonw.exe")
+        if os.path.exists(pw):
+            py = pw
+    return f'"{py}" "{os.path.abspath(__file__)}"'
+
+
+def install_autostart():
+    """Make the receiver start automatically when the user logs in. Returns (ok, message)."""
+    sysname = platform.system()
+    try:
+        if sysname == "Windows":
+            import winreg
+            key = winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Run", 0, winreg.KEY_SET_VALUE)
+            winreg.SetValueEx(key, "UirlisReceiver", 0, winreg.REG_SZ, _launch_command())
+            winreg.CloseKey(key)
+            return True, "Uirlis will now start when you log in to Windows."
+        if sysname == "Darwin":
+            path = os.path.expanduser("~/Library/LaunchAgents/com.uirlis.receiver.plist")
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            prog = (f"<string>{sys.executable}</string>" if FROZEN
+                    else f"<string>{sys.executable}</string><string>{os.path.abspath(__file__)}</string>")
+            with open(path, "w") as f:
+                f.write(f'<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd"><plist version="1.0"><dict><key>Label</key><string>com.uirlis.receiver</string><key>ProgramArguments</key><array>{prog}</array><key>RunAtLoad</key><true/></dict></plist>')
+            subprocess.run(["launchctl", "load", path], check=False)
+            return True, "Uirlis will now start when you log in to macOS."
+        # Linux: XDG autostart
+        path = os.path.expanduser("~/.config/autostart/uirlis-receiver.desktop")
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w") as f:
+            f.write(f"[Desktop Entry]\nType=Application\nName=Uirlis Receiver\nExec={_launch_command()}\nX-GNOME-Autostart-enabled=true\n")
+        return True, "Uirlis will now start when you log in."
+    except Exception as e:
+        return False, f"Could not set autostart: {e}"
+
+
+def remove_autostart():
+    sysname = platform.system()
+    try:
+        if sysname == "Windows":
+            import winreg
+            key = winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Run", 0, winreg.KEY_SET_VALUE)
+            try:
+                winreg.DeleteValue(key, "UirlisReceiver")
+            except FileNotFoundError:
+                pass
+            winreg.CloseKey(key)
+        elif sysname == "Darwin":
+            p = os.path.expanduser("~/Library/LaunchAgents/com.uirlis.receiver.plist")
+            if os.path.exists(p):
+                os.remove(p)
+        else:
+            p = os.path.expanduser("~/.config/autostart/uirlis-receiver.desktop")
+            if os.path.exists(p):
+                os.remove(p)
+        return True, "Autostart turned off."
+    except Exception as e:
+        return False, f"Could not remove autostart: {e}"
+
+
+def set_window_icon(root):
+    """Give the window/taskbar a purple Uirlis icon instead of the default feather."""
+    try:
+        from PIL import Image, ImageDraw, ImageTk
+        im = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
+        d = ImageDraw.Draw(im)
+        d.rounded_rectangle((4, 4, 60, 60), radius=16, fill=ACCENT)
+        d.ellipse((22, 22, 42, 42), fill="white")
+        root.iconphoto(True, ImageTk.PhotoImage(im))
+    except Exception:
+        pass
 
 
 def lan_ip():
@@ -648,6 +792,13 @@ def run_gui_themed(address):
             log(f"Queued {os.path.basename(f)} to share with the phone (Wireless Share -> Check for shared files)")
     ctk.CTkButton(root, text="Share a file with the phone", corner_radius=14, height=42, fg_color=ACCENT, hover_color=ACCENT_DARK, font=ctk.CTkFont(weight="bold"), command=share_file).pack(padx=22, pady=6, fill="x")
 
+    def toggle_autostart():
+        ok, msg = install_autostart()
+        log(msg)
+    ctk.CTkButton(root, text="Start Uirlis when this PC turns on", corner_radius=14, height=38, fg_color=SURFACE2, hover_color=LINE, text_color=TXT, command=toggle_autostart).pack(padx=22, pady=(0, 4), fill="x")
+
+    set_window_icon(root)
+
     ctk.CTkLabel(root, text="ACTIVITY", font=ctk.CTkFont(size=10), text_color=DIM).pack(anchor="w", padx=24, pady=(14, 4))
     log_box = ctk.CTkTextbox(root, fg_color=SURFACE, corner_radius=16, border_width=1, border_color=LINE, text_color=TXT, font=ctk.CTkFont(family="Consolas", size=10), height=150)
     log_box.pack(padx=22, pady=(0, 16), fill="x")
@@ -735,6 +886,13 @@ def run_gui_plain(address):
             log(f"Queued {os.path.basename(f)} to share with the phone (open Wireless Share -> Check for shared files)")
     tkinter.Button(root, text="Share a file with the phone...", command=share_file, bg=ACCENT, fg="white", activebackground=ACCENT_DARK, font=("Segoe UI", 9, "bold")).pack(pady=10)
 
+    def toggle_autostart():
+        ok, msg = install_autostart()
+        log(msg)
+    tkinter.Button(root, text="Start Uirlis when this PC turns on", command=toggle_autostart, bg=SURFACE2, fg=TXT, activebackground=LINE).pack(pady=(0, 6))
+
+    set_window_icon(root)
+
     tkinter.Label(root, text="Activity", font=("Segoe UI", 9, "bold"), bg=BG, fg=TXT).pack(anchor="w", padx=16)
     log_box = tkinter.Text(root, width=44, height=10, state="disabled", font=("Consolas", 8), bg=SURFACE, fg=TXT, insertbackground=TXT)
     log_box.pack(padx=16, pady=(2, 10))
@@ -753,6 +911,14 @@ def run_gui_plain(address):
 
 
 if __name__ == "__main__":
+    if args.install_autostart:
+        ok, msg = install_autostart()
+        print(msg)
+        sys.exit(0 if ok else 1)
+    if args.remove_autostart:
+        ok, msg = remove_autostart()
+        print(msg)
+        sys.exit(0 if ok else 1)
     address = lan_ip()
     print("Uirlis Receiver running" + (" (dry run: nothing will move)" if args.dry_run else ""), flush=True)
     print(f"  Address: {address}   Port: {args.port}")

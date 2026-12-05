@@ -15,6 +15,8 @@ const nfcReadNative = () => natPlugin('nfc_read');
 const nfcWriteNative = (kind, value) => natPlugin('nfc_write', { payload: { kind, value } });
 const bleScanNative = (timeoutMs = 6000) => natPlugin('ble_scan', { payload: { timeoutMs } });
 const nfcAvailNative = () => natPlugin('nfc_available');
+// Local iOS notification (shows in Notification Center when the app is backgrounded). No-op in preview.
+const notifyNative = (title, body) => { if (!hasNative()) return Promise.resolve({ available: false }); return natPlugin('notify', { payload: { title: title || 'Uirlis', body: body || '' } }); };
 const needApp = (v) => v.append(h(`<div style="margin-top:12px">${warnNote('This tool talks to your local network, so it only works in the installed Uirlis app, not in a browser preview.')}</div>`));
 const PORTNAME = { 21: 'FTP', 22: 'SSH', 23: 'Telnet', 25: 'SMTP', 53: 'DNS', 80: 'HTTP', 110: 'POP3', 139: 'NetBIOS', 143: 'IMAP', 443: 'HTTPS', 445: 'SMB', 548: 'AFP', 631: 'Printing', 1883: 'MQTT', 3000: 'Dev server', 3306: 'MySQL', 3389: 'RDP', 5000: 'Web/AirPlay', 5432: 'PostgreSQL', 5900: 'VNC', 8006: 'Proxmox', 8060: 'Roku', 8080: 'HTTP alt', 8123: 'Home Assistant', 8443: 'HTTPS alt', 9100: 'Printer', 11434: 'Ollama', 25565: 'Minecraft', 62078: 'iPhone sync' };
 const disclaimer = `<div style="margin-top:12px">${warnNote('Only scan networks and devices you own or have permission to test.')}</div>`;
