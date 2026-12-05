@@ -82,8 +82,30 @@ form(['Eddystone viewer'], [A_('h', 'Eddystone frame (service data, hex)', '10 0
 
 /* ---------- PC remote via the Uirlis receiver ---------- */
 const rcvCfg = () => (S.rcv = S.rcv || { ip: '', port: 8765, token: '' });
-const rcv = async (path, body) => { const c = rcvCfg(); if (!c.ip) throw new Error('Set the PC address first'); const r = await httpReq(body === undefined ? 'GET' : 'POST', `http://${c.ip}:${c.port}${path}`, { 'X-Uirlis-Token': c.token, 'Content-Type': 'application/json' }, body === undefined ? null : JSON.stringify(body), 5000); if (r.status === 401) throw new Error('Wrong token'); if (r.status >= 400) throw new Error('Receiver replied ' + r.status); return JSON.parse(r.body || '{}'); };
-const rcvSetup = (v) => { const c = rcvCfg(), ip = h(`<input placeholder="PC address, e.g. 192.168.1.20" class="mono" autocapitalize="off" value="${esc(c.ip)}">`), tk = h(`<input placeholder="Token shown by the receiver" class="mono" autocapitalize="off" style="margin-top:8px" value="${esc(c.token)}">`), st = h('<div class="dim small" style="margin:8px 2px 14px">Not connected</div>'), t = h('<button class="btn alt sm" style="margin-top:8px">Test connection</button>'); const test = async () => { c.ip = ip.value.trim(); c.token = tk.value.trim(); save(); try { const r = await rcv('/ping'); st.textContent = `Connected to ${r.name} (${r.platform})`; st.style.color = 'var(--a1)'; } catch (e) { st.textContent = 'Not connected: ' + e.message; st.style.color = ''; } }; t.onclick = test; ip.onchange = tk.onchange = test; v.append(ip, tk, t, st); if (c.ip) test(); };
+const rcv = async (path, body, timeout = 5000) => { const c = rcvCfg(); if (!c.ip) throw new Error('Set the PC address first'); const r = await httpReq(body === undefined ? 'GET' : 'POST', `http://${c.ip}:${c.port}${path}`, { 'X-Uirlis-Token': c.token, 'Content-Type': 'application/json' }, body === undefined ? null : JSON.stringify(body), timeout); if (r.status === 401) throw new Error('Wrong token'); if (r.status >= 400) throw new Error('Receiver replied ' + r.status); return JSON.parse(r.body || '{}'); };
+// Try to reach a receiver at a given host:port with the current token. Resolves the host or null.
+const pingHost = async (host, port, token) => { try { const r = await httpReq('GET', `http://${host}:${port}/ping`, { 'X-Uirlis-Token': token || '' }, null, 900); if (r.status < 400) return host; } catch {} return null; };
+// Scan the iOS USB-tether subnet (the PC gets 172.20.10.2–14 when tethered over the cable).
+async function findReceiverOnCable(port, token) {
+  const hosts = []; for (let i = 1; i <= 14; i++) hosts.push('172.20.10.' + i);
+  const results = await Promise.all(hosts.map((hh) => pingHost(hh, port, token)));
+  return results.find(Boolean) || null;
+}
+const rcvSetup = (v) => {
+  const c = rcvCfg();
+  const ip = h(`<input placeholder="PC address, e.g. 192.168.1.20" class="mono" autocapitalize="off" value="${esc(c.ip)}">`), tk = h(`<input placeholder="Token shown by the receiver" class="mono" autocapitalize="off" style="margin-top:8px" value="${esc(c.token)}">`), st = h('<div class="dim small" style="margin:8px 2px 14px">Not connected</div>');
+  const t = h('<button class="btn alt sm" style="margin-top:8px">Test connection</button>'), usb = h(`<button class="btn alt sm" style="margin-top:8px">${ic('link', 15)} Find over USB cable</button>`);
+  const test = async () => { c.ip = ip.value.trim(); c.token = tk.value.trim(); save(); try { const r = await rcv('/ping'); st.textContent = `Connected to ${r.name} (${r.platform})`; st.style.color = 'var(--a1)'; } catch (e) { st.textContent = 'Not connected: ' + e.message; st.style.color = ''; } };
+  const findUsb = async () => {
+    if (!hasNative()) return toast('USB discovery works in the installed app');
+    st.textContent = 'Looking over the cable…'; st.style.color = '';
+    const found = await findReceiverOnCable(c.port, tk.value.trim() || c.token);
+    if (found) { ip.value = found; await test(); } else { st.textContent = 'No receiver found over USB. Plug in, enable Personal Hotspot, and keep the receiver running.'; }
+  };
+  t.onclick = test; usb.onclick = findUsb; ip.onchange = tk.onchange = test;
+  v.append(ip, tk, h('<div class="flex"></div>')); v.lastChild.append(t, usb); v.append(st);
+  if (c.ip) test();
+};
 const rcvHelp = `<div style="margin-top:14px">${warnNote('Needs the free Uirlis Receiver running on your computer (Python, one file, included in the repo under companion/). It listens only on your own network and requires the token.')}</div>`;
 /* Remote PC: one menu, every PC-control feature inside as sections (mouse/trackpad, keyboard, media, clicker). */
 IMPL['Remote PC'] = (v) => {

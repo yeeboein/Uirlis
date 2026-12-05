@@ -1,0 +1,32 @@
+{
+  "name": "Uirlis",
+  "identifier": "com.uirlis.source",
+  "subtitle": "The Uirlis toolbox, auto-updated",
+  "description": "Add this source to AltStore or SideStore to install Uirlis and get every future update without sideloading by hand.",
+  "iconURL": "https://raw.githubusercontent.com/yeeboein/Uirlis/main/src-tauri/icons/icon.png",
+  "website": "https://github.com/yeeboein/Uirlis",
+  "apps": [
+    {
+      "name": "Uirlis",
+      "bundleIdentifier": "com.uirlis.app",
+      "developerName": "Uirlis",
+      "subtitle": "All-in-one hacker toolbox",
+      "localizedDescription": "NFC, Bluetooth, remote PC control, networking and crypto/CTF tools in one app.",
+      "iconURL": "https://raw.githubusercontent.com/yeeboein/Uirlis/main/src-tauri/icons/icon.png",
+      "tintColor": "7c3aed",
+      "category": "utilities",
+      "screenshotURLs": [],
+      "versions": [
+        {
+          "version": "0.1.0",
+          "date": "2026-12-05",
+          "localizedDescription": "Landscape brick controller, in-app updater, App inject, native NFC/Bluetooth scaffolding.",
+          "downloadURL": "https://github.com/yeeboein/Uirlis/releases/latest/download/Uirlis.ipa",
+          "size": 12000000,
+          "minOSVersion": "14.0"
+        }
+      ]
+    }
+  ],
+  "news": []
+}

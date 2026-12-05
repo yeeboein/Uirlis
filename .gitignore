@@ -6,3 +6,5 @@ src-tauri/gen/
 
 companion/__pycache__/
 __pycache__/
+src/vendor/uirlis-receiver.py
+companion/Uirlis-Received/

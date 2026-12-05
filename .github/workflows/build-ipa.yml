@@ -12,6 +12,8 @@ on:
 jobs:
   ipa:
     runs-on: macos-15
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -25,6 +27,20 @@ jobs:
 
       - name: Install JS deps
         run: npm install
+
+      - name: Bundle the desktop app for App inject
+        run: cp companion/uirlis-receiver.py src/vendor/uirlis-receiver.py
+
+      - name: Stamp the version into the web bundle (cache-busting + updater baseline)
+        run: |
+          VER=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          echo "Stamping version $VER"
+          # Cache-bust every local script so an updated app always loads fresh JS, not a stale copy.
+          sed -i '' -E "s/\?v=[0-9A-Za-z.-]+\"/?v=$VER\"/g" src/index.html
+          # Keep the in-app updater's APPVER in step with the real build version.
+          sed -i '' -E "s/const APPVER = '[^']*'/const APPVER = '$VER'/" src/app.js
+          grep -n "v=$VER" src/index.html | head -1
+          grep -n "const APPVER" src/app.js
 
       - name: Render the logo to a 1024px PNG
         run: node scripts/render-icon.mjs
@@ -46,7 +62,12 @@ jobs:
           add NSMotionUsageDescription "Uirlis uses motion sensors for the compass, level and accelerometer tools."
           add NSLocalNetworkUsageDescription "Uirlis talks to devices on your network (Roku, smart plugs, your computer) and runs network tools that you start."
           add NSBluetoothAlwaysUsageDescription "Uirlis scans for nearby Bluetooth devices for the radar, tracker detector and module tools."
+          add NSBluetoothPeripheralUsageDescription "Uirlis scans for nearby Bluetooth devices for the radar, tracker detector and module tools."
+          add NFCReaderUsageDescription "Uirlis reads and writes NFC tags for the NFC tools."
           add NSBonjourServices "_uirlis._tcp"
+          # CoreNFC entitlement: NDEF read/write. (Raw tag formats need a paid Apple Developer account; NDEF usually does not.)
+          /usr/libexec/PlistBuddy -c "Add :com.apple.developer.nfc.readersession.formats array" "$PL" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :com.apple.developer.nfc.readersession.formats:0 string NDEF" "$PL" 2>/dev/null || true
           /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity dict" "$PL" 2>/dev/null || true
           /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity:NSAllowsArbitraryLoads bool true" "$PL" 2>/dev/null || true
           # Expose the app's Documents folder (which holds Uirlis-ptUSB) over USB via Finder / Apple Devices
@@ -91,3 +112,23 @@ jobs:
         with:
           name: Uirlis-unsigned-ipa
           path: Uirlis.ipa
+
+      - name: Publish a release with the IPA (so the in-app updater and AltStore source can fetch it)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          TAG="${GITHUB_REF_NAME}"
+          SIZE=$(stat -f%z Uirlis.ipa 2>/dev/null || stat -c%s Uirlis.ipa)
+          TODAY=$(date +%Y-%m-%d)
+          # Point the AltStore source at this release and bump its version to the tag (minus the leading v).
+          export UIRLIS_TAG="$TAG" UIRLIS_SIZE="$SIZE" UIRLIS_DATE="$TODAY"
+          python3 scripts/update_altstore_source.py
+          git config user.name "github-actions"
+          git config user.email "noreply@github.com"
+          git add altstore-source.json
+          git commit -m "Update AltStore source to $TAG" || echo "nothing to commit"
+          git push origin HEAD:main || echo "push skipped"
+          gh release create "$TAG" Uirlis.ipa altstore-source.json --title "Uirlis $TAG" --notes "Unsigned IPA. Install with AltStore, SideStore or Sideloadly." --latest || \
+            gh release upload "$TAG" Uirlis.ipa altstore-source.json --clobber

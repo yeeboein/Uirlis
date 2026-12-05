@@ -9,6 +9,12 @@ async function httpReq(method, url, headers = {}, body = null, timeout = 60000) 
 }
 const hasNative = () => !!tauriCore();
 const nat = (cmd, args) => tauriCore().invoke(cmd, args);
+// Native CoreNFC / CoreBluetooth plugin (iOS). Each resolves to {available:bool, ...}.
+const natPlugin = (cmd, payload) => tauriCore().invoke('plugin:uirlis-native|' + cmd, payload || {});
+const nfcReadNative = () => natPlugin('nfc_read');
+const nfcWriteNative = (kind, value) => natPlugin('nfc_write', { payload: { kind, value } });
+const bleScanNative = (timeoutMs = 6000) => natPlugin('ble_scan', { payload: { timeoutMs } });
+const nfcAvailNative = () => natPlugin('nfc_available');
 const needApp = (v) => v.append(h(`<div style="margin-top:12px">${warnNote('This tool talks to your local network, so it only works in the installed Uirlis app, not in a browser preview.')}</div>`));
 const PORTNAME = { 21: 'FTP', 22: 'SSH', 23: 'Telnet', 25: 'SMTP', 53: 'DNS', 80: 'HTTP', 110: 'POP3', 139: 'NetBIOS', 143: 'IMAP', 443: 'HTTPS', 445: 'SMB', 548: 'AFP', 631: 'Printing', 1883: 'MQTT', 3000: 'Dev server', 3306: 'MySQL', 3389: 'RDP', 5000: 'Web/AirPlay', 5432: 'PostgreSQL', 5900: 'VNC', 8006: 'Proxmox', 8060: 'Roku', 8080: 'HTTP alt', 8123: 'Home Assistant', 8443: 'HTTPS alt', 9100: 'Printer', 11434: 'Ollama', 25565: 'Minecraft', 62078: 'iPhone sync' };
 const disclaimer = `<div style="margin-top:12px">${warnNote('Only scan networks and devices you own or have permission to test.')}</div>`;
@@ -66,4 +72,6 @@ IMPL['Home Assistant panel'] = (v) => {
 };
 
 /* Tools that are interface previews until native hardware access exists */
-const DEMO = new Set(['NFC reader', 'Tag scanner', 'Tag type identifier', 'Ultralight reader', 'ISO 15693 reader', 'FeliCa reader', 'Pet chip reader', 'Library tag reader', 'Device radar', 'BLE scanner', 'Fox hunt', 'Tracker detector', 'iBeacon scanner', 'RSSI graph', 'Proximity alarm', 'Signal heatmap', 'Connect module', 'ESP32 BLE bridge', 'Flipper Zero companion', 'Sub-GHz via module', 'Infrared via module', 'Wi-Fi scan via module', 'GPIO panel', 'Pairing manager', 'USB-C serial', 'Shortcuts actions']);
+// Raw-format NFC reads (ISO 15693 / FeliCa / MIFARE Ultralight) need NFCTagReaderSession, which
+// requires a paid Apple Developer entitlement, so they stay previews. NDEF read/write and BLE scan are real.
+const DEMO = new Set(['Ultralight reader', 'ISO 15693 reader', 'FeliCa reader', 'Pet chip reader', 'Library tag reader', 'Connect module', 'ESP32 BLE bridge', 'Flipper Zero companion', 'Sub-GHz via module', 'Infrared via module', 'Wi-Fi scan via module', 'GPIO panel', 'Pairing manager', 'USB-C serial', 'Shortcuts actions']);

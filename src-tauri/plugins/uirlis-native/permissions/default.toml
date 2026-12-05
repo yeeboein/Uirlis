@@ -1,0 +1,11 @@
+"$schema" = "schemas/schema.json"
+
+[default]
+description = "Allow all Uirlis native NFC and Bluetooth commands."
+permissions = [
+    "allow-nfc-available",
+    "allow-nfc-read",
+    "allow-nfc-write",
+    "allow-ble-available",
+    "allow-ble-scan",
+]

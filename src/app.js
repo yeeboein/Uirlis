@@ -9,7 +9,7 @@ const LAB = {
   'NFC': ['nfc', ['NFC reader','Copy tag','Paste tag','Tag scanner','NDEF viewer','NDEF builder','Write text','Write URL','Write Wi-Fi','Write vCard','Write phone number','Write SMS','Write email','Write location','Write calendar event','Write app link','Write social profile','Write Bluetooth pairing','Write chat link','Write payment link','Tag cloner (NDEF)','Tag formatter','Tag eraser','Tag lock (read-only)','NTAG password protect','NTAG memory dump','NTAG counter','Originality signature check','Ultralight reader','ISO 15693 reader','FeliCa reader','APDU console','Tag type identifier','Tag capacity check','Tag speed test','Tag health test','Scan history','Saved tags','Tag templates','Batch writer','Tag diff','Tag inventory','Tag labels','Tap automation','Wi-Fi share card','Contact card','Pet chip reader','Library tag reader','Check-in tags','Tag scavenger hunt','Geocache tags','Business card designer','Tag QR twin']],
   'Bluetooth': ['bluetooth', ['Device radar','BLE scanner','RSSI graph','Fox hunt','Proximity alarm','Tracker detector','Tracker alert log','iBeacon scanner','iBeacon broadcaster','Eddystone viewer','Advertisement decoder','GATT explorer','Characteristic read / write','Service UUID lookup','Company ID lookup','BLE serial terminal','Battery level reader','Heart-rate viewer','Device history','Signal heatmap','BLE logger']],
   'Remote': ['remote', ['Remote PC','Controller','Screen view','Display on PC','TV remote','Wake-on-LAN','SSH terminal','VNC viewer','RDP viewer','Home Assistant panel','MQTT dashboard','Webhook buttons','HTTP button board','Shortcuts runner','Camera shutter remote','Minecraft RCON console','Linux box macros','Serial over BLE','ESP32 control panel','Smart plug control','Light control (local)']],
-  'Share': ['link', ['Wireless Share','USB file access','AirDrop to device']],
+  'Share': ['link', ['App inject','Wireless Share','USB file access','AirDrop to device']],
   'Network': ['radar', ['LAN scanner','Port scanner','Netcat','Service banner grabber','Bonjour browser','SSDP / UPnP finder','Ping sweep','Traceroute','DNS lookup','Reverse DNS','Whois','TLS inspector','Certificate inspector','HTTP header viewer','Email header analyser','Wi-Fi info','Router finder','Latency monitor','Speed test','Bandwidth meter','Public IP','ASN lookup','Subnet calculator','MAC vendor lookup','Captive portal checker','Network map','MTU test','IPv6 checker','DNS leak test','DoH/DoT tester','CVE lookup','Shodan lookup']],
   'Crypto & CTF': ['hash', ['Hash generator','Hash identifier','HMAC','Base converter','Base64','Base32','Base58 / Base85','Hex viewer','Magic bytes identifier','File entropy','Strings extractor','Cipher lab','Cipher brute-forcer','Caesar / ROT','XOR tool','Morse code','Binary text','URL encode','HTML entities','JWT decoder','JWT builder','Bcrypt/Argon2 verifier','Steganography hide','Steganography extract','EXIF viewer','QR decoder','Password strength','Passphrase generator','One-time pad','AES text encrypt','RSA keygen','Checksum verifier','UUID analyser','Timestamp decoder','Regex tester','CTF cheatsheets','Frequency analysis','Wordlist builder','Unicode confusables','Packet capture viewer']],
   'Signal': ['signal', ['Spectrum analyser','Spectrogram','Tone generator','DTMF generator','DTMF decoder','Morse flash','Sound level','Ultrasonic detector','Wi-Fi channel scanner','Magnetometer graph','Metal detector','Accelerometer scope','Gyro scope','Barometer graph','GPS view','Light meter (lux)','Optical morse decoder','Audio scope','Frequency counter','Vibration lab']],
@@ -71,6 +71,55 @@ const TABS = [['home', 'home', 'Home'], ['lab', 'lab', 'Lab']];
 /* ---------- companion-app prompt: shown when charging starts, or inside Remote PC with nothing paired ---------- */
 const COMPANION_URL = 'https://github.com/yeeboein/Uirlis/releases/latest';
 const openCompanionLink = () => { try { window.open(COMPANION_URL, '_blank'); } catch { location.href = COMPANION_URL; } };
+
+/* ---------- in-app updater ---------- */
+const APPVER = '0.1.0'; // kept in step with src-tauri/tauri.conf.json by the build
+const GH_REPO = 'yeeboein/Uirlis';
+// AltStore / SideStore read a source JSON and then update sideloaded apps on their own.
+const ALT_SOURCE = `https://raw.githubusercontent.com/${GH_REPO}/main/altstore-source.json`;
+const openURL = (u) => { try { window.open(u, '_blank'); } catch { location.href = u; } };
+const verNum = (s) => String(s || '0').replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0);
+const isNewer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
+async function fetchLatest() {
+  const url = `https://api.github.com/repos/${GH_REPO}/releases/latest`;
+  const r = await httpReq('GET', url, { 'Accept': 'application/vnd.github+json', 'User-Agent': 'Uirlis' }, null, 12000);
+  if (r.status === 404) throw new Error('No public release found (private repo?)');
+  if (r.status >= 400) throw new Error('GitHub replied ' + r.status);
+  const j = JSON.parse(r.body || '{}');
+  const ipa = (j.assets || []).find((a) => /\.ipa$/i.test(a.name));
+  return { tag: j.tag_name || '', notes: j.body || '', url: j.html_url || COMPANION_URL, ipa: ipa && ipa.browser_download_url };
+}
+async function checkForUpdate(manual) {
+  try {
+    const rel = await fetchLatest();
+    if (isNewer(rel.tag, APPVER)) { updateBanner(rel); return rel; }
+    if (manual) toast(`You're on the latest (${APPVER})`);
+    return null;
+  } catch (e) { if (manual) toast('Update check failed: ' + e.message); return null; }
+}
+function updateBanner(rel) {
+  if ($('#updBanner')) return;
+  const bn = h(`<div id="updBanner" class="charge-banner glass"><div class="ri">${ic('down', 19)}</div><div class="rt"><b>Update ${esc(rel.tag)}</b><span>You have ${APPVER}. Tap to install.</span></div><button class="btn sm" id="ubGo">Update</button><button class="dim" id="ubX">${ic('close', 16)}</button></div>`);
+  $('#phone').append(bn);
+  $('#ubGo', bn).onclick = () => { installUpdate(rel); bn.remove(); };
+  $('#ubX', bn).onclick = () => bn.remove();
+}
+function installUpdate(rel) {
+  // AltStore/SideStore installs over the existing app and keeps data. Fall back to the IPA/release page.
+  sheet(`<h2>Install update ${esc(rel.tag)}</h2>
+  <div class="dim small" style="margin-bottom:12px">You're on ${APPVER}. Pick how you sideload Uirlis.</div>
+  <button class="btn full" id="uAlt">Update via AltStore / SideStore</button>
+  <button class="btn alt full" id="uAlt2" style="margin-top:8px">Add Uirlis update source</button>
+  ${rel.ipa ? `<button class="btn alt full" id="uIpa" style="margin-top:8px">Download IPA</button>` : ''}
+  <button class="btn alt full" id="uWeb" style="margin-top:8px">Open release page</button>
+  ${rel.notes ? `<div class="sec">What's new</div><div class="pre glass" style="max-height:160px;overflow:auto">${esc(rel.notes).slice(0, 2000)}</div>` : ''}
+  <div style="margin-top:12px">${warnNote('A sideloaded app cannot replace itself on its own — iOS blocks that. AltStore or SideStore does the install; adding the source once lets them update Uirlis automatically from then on.')}</div>`);
+  const src = ALT_SOURCE;
+  $('#uAlt').onclick = () => openURL(`altstore://install?url=${encodeURIComponent(rel.ipa || src)}`);
+  $('#uAlt2').onclick = () => openURL(`altstore://source?url=${encodeURIComponent(src)}`);
+  if (rel.ipa) $('#uIpa').onclick = () => openURL(rel.ipa);
+  $('#uWeb').onclick = () => openURL(rel.url);
+}
 function maybeShowChargeBanner() {
   if (S.chargeBannerSeen) return;
   navigator.getBattery?.().then((b) => {
@@ -190,7 +239,14 @@ function customise() {
   <div class="sec">Background</div><div class="chips" id="wal"></div>
   <div class="sec">Tile roundness</div><input type="range" id="rad" min="8" max="34" value="${S.radius}">
   <div class="sec">Home screens</div><div class="dim small">Use the Screen pill to add more. The edit button renames, deletes and rearranges.</div>
+  <div class="sec">Updates</div>
+  <div class="row glass" style="--h:286"><span class="rt"><b>Uirlis ${APPVER}</b><span id="updState">Check GitHub for a newer build</span></span></div>
+  <div class="flex" style="margin-top:8px"><button class="btn sm" id="updChk">Check for updates</button><button class="btn alt sm" id="updSrc">Auto-update source</button></div>
+  <label class="flex" style="align-items:center;gap:10px;margin-top:10px"><input type="checkbox" id="updAuto" ${S.autoUpdate === false ? '' : 'checked'} style="width:auto;flex:none"><span class="dim small">Check automatically when the app opens</span></label>
   <div class="sec">Layout file</div><div class="flex"><button class="btn alt sm" id="exp">Copy layout</button><button class="btn alt sm" id="rst">Reset</button></div>`);
+  $('#updChk').onclick = async () => { $('#updState').textContent = 'Checking…'; const r = await checkForUpdate(true); $('#updState').textContent = r ? `Update ${r.tag} available` : `On the latest (${APPVER})`; };
+  $('#updSrc').onclick = () => openURL(`altstore://source?url=${encodeURIComponent(ALT_SOURCE)}`);
+  $('#updAuto').onchange = (e) => { S.autoUpdate = e.target.checked; save(); };
   const lay = () => $('#lay').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.l === S.layout));
   $('#lay').querySelectorAll('button').forEach((b) => (b.onclick = () => { S.layout = b.dataset.l; save(); lay(); render(); }));
   lay();
@@ -263,8 +319,19 @@ IMPL['NFC reader'] = (v) => {
   const stage = h(`<div class="rings"><i></i><i></i><i></i><div class="core">${ic('nfc', 40)}</div></div>`);
   const msg = h('<div class="dim" style="text-align:center;margin-bottom:12px">Hold the top of your iPhone against a tag</div>'); const out = h('<div></div>');
   const b = h('<button class="btn full">Start scan</button>');
-  b.onclick = () => { out.innerHTML = ''; msg.textContent = 'Scanning…'; setTimeout(() => { msg.textContent = 'Tag found (sample data)'; out.append(h(`<div class="card glass">${kv({ Type: 'NTAG215 (ISO 14443-3A)', UID: '04:7A:2C:B1:5E:90:81', Memory: '504 bytes, 62 used', Locked: 'No', Record: 'URL  https://example.com', Writable: 'Yes' })}</div>`), h(`<div class="flex"><button class="btn alt sm">Save</button><button class="btn alt sm">Clone to tag</button><button class="btn alt sm">Dump</button></div>`)); out.lastChild.querySelectorAll('button').forEach((x) => (x.onclick = () => toast('Needs a real iPhone (CoreNFC)'))); }, 1500); };
-  v.append(stage, msg, b, h('<div style="height:14px"></div>'), out, h(`<div style="margin-top:12px">${warnNote('Shown with sample data. On device this uses CoreNFC: it reads and writes NDEF and common tag types. iOS cannot emulate cards or read MIFARE Classic.')}</div>`));
+  const sample = () => { msg.textContent = 'Tag found (sample data — open on iPhone for real tags)'; out.append(h(`<div class="card glass">${kv({ Type: 'NTAG215 (ISO 14443-3A)', UID: '04:7A:2C:B1:5E:90:81', Memory: '504 bytes, 62 used', Locked: 'No', Record: 'URL  https://example.com', Writable: 'Yes' })}</div>`)); };
+  b.onclick = async () => {
+    out.innerHTML = ''; msg.textContent = 'Scanning…';
+    if (!hasNative()) { setTimeout(() => { sample(); }, 1200); return; }
+    try {
+      const r = await nfcReadNative();
+      if (!r.available) { msg.textContent = r.reason || 'NFC not available'; return; }
+      const recs = r.records || [];
+      msg.textContent = recs.length ? 'Tag read' : 'Tag was empty';
+      recs.forEach((rec) => out.append(h(`<div class="card glass">${kv({ Kind: rec.kind || 'raw', Content: rec.text || '' })}</div>`)));
+    } catch (e) { msg.textContent = 'Scan ended: ' + (e.message || e); }
+  };
+  v.append(stage, msg, b, h('<div style="height:14px"></div>'), out, h(`<div style="margin-top:12px">${warnNote('On iPhone this uses CoreNFC to read NDEF tags. iOS cannot emulate cards or read MIFARE Classic. In the browser preview it shows sample data.')}</div>`));
 };
 alias(['Tag scanner', 'NDEF viewer', 'Tag type identifier', 'Ultralight reader', 'ISO 15693 reader', 'FeliCa reader', 'Pet chip reader', 'Library tag reader'], 'NFC reader');
 const URIP = [['https://www.', 2], ['http://www.', 1], ['https://', 4], ['http://', 3], ['tel:', 5], ['mailto:', 6]];
@@ -289,19 +356,47 @@ IMPL['NDEF builder'] = (v) => {
   const upd = () => { a.placeholder = ph[cur]; b2.style.display = cur === 'vCard' ? '' : 'none'; chips.querySelectorAll('.chip').forEach((c) => c.classList.toggle('on', c.textContent === cur)); const by = ndefBytes(cur, a.value || ph[cur], b2.value || '000'); out.textContent = by.map((x) => x.toString(16).padStart(2, '0')).join(' ').toUpperCase(); info.textContent = `${by.length} bytes on tag (NDEF message in TLV). Fits NTAG213 (144) / 215 (504) / 216 (888).`; };
   types.forEach((t) => { const c = h(`<button class="chip glass">${t}</button>`); c.onclick = () => { cur = t; upd(); }; chips.append(c); });
   a.oninput = upd; b2.oninput = upd;
-  const w = h(`<button class="btn full" style="margin-top:6px">${ic('nfc', 18)} Write to tag</button>`); w.onclick = () => toast('Needs a real iPhone (CoreNFC)');
+  const w = h(`<button class="btn full" style="margin-top:6px">${ic('nfc', 18)} Write to tag</button>`);
+  w.onclick = async () => {
+    if (!hasNative()) return toast('Open on iPhone to write a tag');
+    const val = a.value || ph[cur];
+    const kind = cur === 'URL' ? 'url' : 'text';
+    const payload = kind === 'url' ? val : (cur === 'Text' ? val : `${cur}: ${val}`);
+    toast('Hold your iPhone to the tag…');
+    try { const r = await nfcWriteNative(kind, payload); toast(r.written ? 'Written to tag' : (r.reason || 'Write ended')); }
+    catch (e) { toast('Write ended: ' + (e.message || e)); }
+  };
   v.append(chips, a, b2, info, out, w); upd();
 };
 alias(['Write text', 'Write URL', 'Write phone number', 'Write SMS', 'Write email', 'Write location', 'Write vCard', 'Contact card', 'Tag templates', 'Batch writer', 'Business card designer'], 'NDEF builder');
 
 /* --- lab: Bluetooth radar --- */
 IMPL['Device radar'] = (v) => {
-  const devs = [['Headphones', 38, 0.35, 4], ['Fitness band', 120, 0.62, 3], ['Smart bulb', 205, 0.8, 2], ['Unnamed device', 300, 0.5, 3], ['Keyboard', 250, 0.28, 4]];
   const r = h('<div class="radar"><div class="sweep"></div></div>');
-  devs.forEach(([, ang, d], i) => { const a = (ang * Math.PI) / 180; const dot = h('<i class="dot"></i>'); dot.style.left = `calc(50% + ${Math.sin(a) * d * 46}% - 4px)`; dot.style.top = `calc(50% - ${Math.cos(a) * d * 46}% - 4px)`; dot.style.animationDelay = `${(ang / 360) * 2.6}s`; r.append(dot); });
-  v.append(r, h('<div class="sec">Nearby (sample data)</div>'));
-  devs.forEach(([n, , , s]) => v.append(h(`<div class="row glass" style="--h:${HUE.lab}"><span class="ri">${ic('bluetooth', 19)}</span><span class="rt"><b>${n}</b><span class="mono">-${40 + (5 - s) * 12} dBm</span></span><div class="rssi">${[1, 2, 3, 4].map((k) => `<i class="${k <= s ? 'on' : ''}" style="height:${4 + k * 3}px"></i>`).join('')}</div></div>`)));
-  v.append(h(`<div style="margin-top:6px">${warnNote('Sample devices. On device this uses CoreBluetooth to list advertising BLE devices and signal strength. iOS hides MAC addresses.')}</div>`));
+  const b = h(`<button class="btn full" style="margin-top:12px">${ic('radar', 18)} Scan for devices</button>`);
+  const head = h('<div class="sec">Nearby</div>');
+  const list = h('<div></div>');
+  const rssiBars = (dbm) => { const s = dbm > -50 ? 4 : dbm > -65 ? 3 : dbm > -80 ? 2 : 1; return `<div class="rssi">${[1, 2, 3, 4].map((k) => `<i class="${k <= s ? 'on' : ''}" style="height:${4 + k * 3}px"></i>`).join('')}</div>`; };
+  const plot = (devs) => {
+    r.querySelectorAll('.dot').forEach((d) => d.remove());
+    devs.forEach((d, i) => { const ang = (i * 67) % 360, dist = Math.max(0.2, Math.min(0.95, (d.rssi + 100) / 70)), a = (ang * Math.PI) / 180; const dot = h('<i class="dot"></i>'); dot.style.left = `calc(50% + ${Math.sin(a) * dist * 46}% - 4px)`; dot.style.top = `calc(50% - ${Math.cos(a) * dist * 46}% - 4px)`; r.append(dot); });
+  };
+  const render2 = (devs, note) => {
+    list.innerHTML = ''; head.textContent = note;
+    if (!devs.length) { list.append(h('<div class="hint">No devices found</div>')); return; }
+    plot(devs);
+    devs.sort((a, b2) => b2.rssi - a.rssi).forEach((d) => list.append(h(`<div class="row glass" style="--h:${HUE.lab}"><span class="ri">${ic('bluetooth', 19)}</span><span class="rt"><b>${esc(d.name || 'Unknown')}</b><span class="mono">${d.rssi} dBm</span></span>${rssiBars(d.rssi)}</div>`)));
+  };
+  const sample = [{ name: 'Headphones', rssi: -47 }, { name: 'Fitness band', rssi: -63 }, { name: 'Smart bulb', rssi: -81 }, { name: 'Unnamed device', rssi: -72 }, { name: 'Keyboard', rssi: -55 }];
+  b.onclick = async () => {
+    if (!hasNative()) { render2(sample, 'Nearby (sample data — open on iPhone)'); return; }
+    b.disabled = true; head.textContent = 'Scanning… (6s)';
+    try { const res = await bleScanNative(6000); if (!res.available) { head.textContent = res.reason || 'Bluetooth off'; } else render2(res.devices || [], 'Nearby'); }
+    catch (e) { head.textContent = 'Scan failed: ' + (e.message || e); }
+    b.disabled = false;
+  };
+  v.append(r, b, head, list, h(`<div style="margin-top:6px">${warnNote('On iPhone this uses CoreBluetooth to list advertising BLE devices and signal strength. iOS hides MAC addresses. In the browser preview it shows sample data.')}</div>`));
+  render2(sample, 'Tap scan to look for devices');
 };
 alias(['BLE scanner', 'Fox hunt', 'Tracker detector', 'iBeacon scanner', 'RSSI graph', 'Proximity alarm', 'Signal heatmap'], 'Device radar');
 
@@ -391,7 +486,13 @@ const confirmBox = (msg) => new Promise((res) => {
   $('#cok').onclick = () => done(true); $('#cno').onclick = () => done(false); $('#sheetBack').onclick = () => done(false);
 });
 
-{ const sp = $('#splash'); if (sp) setTimeout(() => { sp.classList.add('gone'); setTimeout(() => sp.remove(), 600); }, 1100); }
-render();
-maybeShowChargeBanner();
-setInterval(() => { if (route.tab === 'home' && !edit && !route.sub && !$('#phone').classList.contains('show')) render(); }, 30000);
+// Bootstrap runs after every script tag has loaded, so helpers defined in later files
+// (hex2rgb in tools.js, IMPL entries, native.js) are all available before the first render.
+function boot() {
+  const sp = $('#splash'); if (sp) setTimeout(() => { sp.classList.add('gone'); setTimeout(() => sp.remove(), 600); }, 1100);
+  render();
+  maybeShowChargeBanner();
+  setTimeout(() => { if (S.autoUpdate !== false) checkForUpdate(false); }, 3500);
+  setInterval(() => { if (route.tab === 'home' && !edit && !route.sub && !$('#phone').classList.contains('show')) render(); }, 30000);
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();

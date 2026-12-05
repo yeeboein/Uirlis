@@ -70,6 +70,55 @@ IMPL['USB file access'] = (v) => {
   refresh();
 };
 
+const u8b64 = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
+
+/* ---------- App inject: send the desktop app (or any file) to the PC, which must accept it ---------- */
+const DESKTOP_ASSET = { Windows: 'Uirlis-Receiver-Windows.exe', Darwin: 'Uirlis-Receiver-macOS.zip', Linux: 'Uirlis-Receiver-Linux' };
+async function desktopAppFile(platform) {
+  const asset = DESKTOP_ASSET[platform] || DESKTOP_ASSET.Windows;
+  try {
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 30000);
+    const r = await fetch(`https://github.com/yeeboein/Uirlis/releases/latest/download/${asset}`, { signal: ctl.signal }); clearTimeout(t);
+    if (r.ok) return { name: asset, bytes: new Uint8Array(await r.arrayBuffer()), kind: 'release' };
+  } catch {}
+  const r = await fetch('vendor/uirlis-receiver.py');
+  if (!r.ok) throw new Error('The bundled desktop app is missing from this build');
+  return { name: 'uirlis-receiver.py', bytes: new Uint8Array(await r.arrayBuffer()), kind: 'script' };
+}
+IMPL['App inject'] = (v) => {
+  rcvSetup(v);
+  let mode = 'uirlis';
+  const seg = h(`<div class="seg glass" style="margin-top:14px"><button class="on" data-m="uirlis">Uirlis desktop app</button><button data-m="file">Any file</button></div>`);
+  const uirlisInfo = h(`<div class="row glass" style="--h:${HUE.lab};margin-top:12px"><span class="ri">${ic('screen', 19)}</span><span class="rt"><b>Uirlis desktop app</b><span>Picks the version for the PC's system automatically</span></span></div>`);
+  const pick = h('<input type="file" style="margin-top:12px;display:none">');
+  const go2 = h(`<button class="btn full" style="margin-top:14px">${ic('down', 18)} Inject</button>`);
+  const out = h('<div class="dim small" style="margin-top:10px"></div>');
+  seg.querySelectorAll('button').forEach((b) => (b.onclick = () => {
+    mode = b.dataset.m; seg.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+    uirlisInfo.style.display = mode === 'uirlis' ? '' : 'none'; pick.style.display = mode === 'file' ? '' : 'none';
+  }));
+  go2.onclick = async () => {
+    go2.disabled = true;
+    try {
+      let file;
+      if (mode === 'file') {
+        const f = pick.files[0]; if (!f) { toast('Pick a file first'); return; }
+        file = { name: f.name, bytes: new Uint8Array(await readFile(f)) };
+      } else {
+        out.textContent = 'Checking the PC…';
+        const p = await rcv('/ping');
+        out.textContent = 'Getting the desktop app…';
+        file = await desktopAppFile(p.platform);
+      }
+      out.textContent = `Waiting for the PC to accept ${file.name} (${fmtB(file.bytes.length)})…`;
+      const r = await rcv('/file', { name: file.name, b64: u8b64(file.bytes) }, 180000);
+      out.textContent = r.ok ? `Accepted. Saved to ${r.saved}` + (file.kind === 'script' ? ' (Python version: needs Python on the PC)' : '') : 'The PC rejected it. Nothing was saved.';
+    } catch (e) { out.textContent = 'Could not inject: ' + e.message; }
+    finally { go2.disabled = false; }
+  };
+  v.append(seg, uirlisInfo, pick, go2, out, h(`<div style="margin-top:12px">${warnNote('The PC shows "Accept or reject App Injection" first. If it is rejected, nothing is saved. Accepting only saves the file; the PC asks again before opening it.')}</div>`));
+};
+
 /* ---------- Wireless Share: send a file to the computer running the receiver ---------- */
 IMPL['Wireless Share'] = (v) => {
   rcvSetup(v);
@@ -84,7 +133,7 @@ IMPL['Wireless Share'] = (v) => {
     const bytes = [...new Uint8Array(await readFile(file))];
     if (dest === 'usb') { if (!hasNative()) return toast('Works in the installed app'); try { out.textContent = await nat('usb_save', { name: file.name, data: bytes }); } catch (e) { out.textContent = '' + e; } return; }
     out.textContent = 'Sending to your computer…';
-    try { const b64s = btoa(String.fromCharCode(...new Uint8Array(bytes))); const r = await rcv('/file', { name: file.name, b64: b64s }); out.textContent = r.ok ? `Sent ${file.name} (${fmtB(file.size)}) to ${r.saved || 'the computer'}` : 'Failed'; } catch (e) { out.textContent = 'Could not send: ' + e.message; }
+    try { const r = await rcv('/file', { name: file.name, b64: u8b64(new Uint8Array(bytes)) }, 180000); out.textContent = r.ok ? `Sent ${file.name} (${fmtB(file.size)}) to ${r.saved || 'the computer'}` : 'The computer rejected it. Nothing was saved.'; } catch (e) { out.textContent = 'Could not send: ' + e.message; }
   };
   v.append(h('<div class="sec">Choose a file</div>'), f, to, send, out, h(`<div style="margin-top:12px">${warnNote('Sends over your Wi-Fi to the computer running the Uirlis receiver. The receiver drops it in a Uirlis-Received folder beside it.')}</div>`));
 };
@@ -98,40 +147,69 @@ const PAD_SEND = { Back: 'Back', Start: 'Start', Share: 'Back', Options: 'Start'
 IMPL['Controller'] = (v) => {
   rcvSetup(v);
   const press = (btn, down) => rcv('/pad', { btn: PAD_SEND[btn] || btn, down }).catch(() => {});
+  const trig = (side, val) => rcv('/pad', { trig: [side, val] }).catch(() => {});
   let mode = 'Xbox';
   const sel = h(`<div class="seg glass" style="margin-top:14px"><button class="on" data-m="Xbox">Xbox layout</button><button data-m="PS5">PS5 layout</button></div>`);
-  const stage = h('<div style="position:relative;margin-top:16px"></div>');
-  const draw = () => {
-    stage.innerHTML = '';
-    const L = PAD_LAYOUTS[mode];
-    stage.append(h(`<svg viewBox="0 0 160 110" style="width:100%;display:block"><path d="M30 16 Q18 16 16 30 L8 70 Q4 96 26 98 Q44 100 54 82 L62 70 L98 70 L106 82 Q116 100 134 98 Q156 96 152 70 L144 30 Q142 16 130 16 Z" fill="var(--surface)" stroke="var(--line)" stroke-width="1.5"/></svg>`));
-    const mk = (xPct, yPct, html, w = 24) => { const b = h(`<div class="glass" style="position:absolute;left:${xPct}%;top:${yPct}%;transform:translate(-50%,-50%);width:${w}%;aspect-ratio:1;border-radius:50%;display:flex;align-items:center;justify-content:center;touch-action:none">${html}</div>`); stage.append(b); return b; };
-    // left stick
-    const stick = mk(24, 44, `<div id="nub" style="width:46%;height:46%;border-radius:50%;background:var(--a2)"></div>`, 30);
-    stick.style.background = 'var(--surface2)';
-    let sid = null;
-    stick.onpointerdown = (e) => { sid = e.pointerId; stick.setPointerCapture(e.pointerId); };
-    stick.onpointermove = (e) => { if (e.pointerId !== sid) return; const r = stick.getBoundingClientRect(); let x = (e.clientX - r.left) / r.width * 2 - 1, y = (e.clientY - r.top) / r.height * 2 - 1; x = Math.max(-1, Math.min(1, x)); y = Math.max(-1, Math.min(1, y)); $('#nub', stick).style.transform = `translate(${x * 11}px,${y * 11}px)`; rcv('/pad', { axis: [+x.toFixed(2), +y.toFixed(2)] }).catch(() => {}); };
-    stick.onpointerup = () => { sid = null; $('#nub', stick).style.transform = ''; rcv('/pad', { axis: [0, 0] }).catch(() => {}); };
-    // right stick
-    const stick2 = mk(76, 78, '', 26); stick2.style.background = 'var(--surface2)';
-    let sid2 = null;
-    stick2.onpointerdown = (e) => { sid2 = e.pointerId; stick2.setPointerCapture(e.pointerId); };
-    stick2.onpointermove = (e) => { if (e.pointerId !== sid2) return; const r = stick2.getBoundingClientRect(); const x = Math.max(-1, Math.min(1, (e.clientX - r.left) / r.width * 2 - 1)), y = Math.max(-1, Math.min(1, (e.clientY - r.top) / r.height * 2 - 1)); rcv('/pad', { axis2: [+x.toFixed(2), +y.toFixed(2)] }).catch(() => {}); };
-    stick2.onpointerup = () => { sid2 = null; rcv('/pad', { axis2: [0, 0] }).catch(() => {}); };
-    // d-pad
-    [['Up', 20, 66, -90], ['Down', 20, 86, 90], ['Left', 10, 76, 0], ['Right', 30, 76, 180]].forEach(([b, x, y, rot]) => { const el = mk(x, y, ic('chev', 16).replace('<svg ', `<svg style="transform:rotate(${rot}deg)" `), 12); el.style.borderRadius = '8px'; el.onpointerdown = () => press('D' + b, true); el.onpointerup = () => press('D' + b, false); });
-    // face buttons (diamond)
-    L.face.forEach(([label, col, x, y]) => { const el = mk(x, y, `<b style="color:${col};font-size:15px">${label}</b>`, 15); el.onpointerdown = () => press(label, true); el.onpointerup = () => press(label, false); });
-    // shoulder buttons
-    const lb = h(`<button class="glass" style="position:absolute;left:4%;top:6%;width:22%;height:14%;border-radius:8px;font-weight:700">${L.shoulder[0]}</button>`); lb.onpointerdown = () => press(L.shoulder[0], true); lb.onpointerup = () => press(L.shoulder[0], false); stage.append(lb);
-    const rb = h(`<button class="glass" style="position:absolute;right:4%;top:6%;width:22%;height:14%;border-radius:8px;font-weight:700">${L.shoulder[1]}</button>`); rb.onpointerdown = () => press(L.shoulder[1], true); rb.onpointerup = () => press(L.shoulder[1], false); stage.append(rb);
-    // menu buttons
-    L.mid.forEach(([label, x]) => { const el = mk(x, 30, `<span style="font-size:9px">${label}</span>`, 12); el.onpointerdown = () => press(label, true); el.onpointerup = () => press(label, false); });
+  // Full-screen landscape brick overlay
+  const open = h(`<button class="btn full" style="margin-top:12px">${ic('screen', 18)} Open controller (landscape)</button>`);
+  const pad = h(`<div id="padwrap" style="position:fixed;inset:0;z-index:9999;background:#0b0b0f;display:none"></div>`);
+  document.body.appendChild(pad);
+  track(() => { pad.remove(); });
+
+  const mkBtn = (label, cls, style, onDown, onUp) => {
+    const b = h(`<div class="${cls}" style="${style};touch-action:none;user-select:none;display:flex;align-items:center;justify-content:center">${label}</div>`);
+    const d = (e) => { e.preventDefault(); b.style.filter = 'brightness(1.6)'; onDown(); }, u = (e) => { e && e.preventDefault(); b.style.filter = ''; onUp && onUp(); };
+    b.addEventListener('pointerdown', d); b.addEventListener('pointerup', u); b.addEventListener('pointercancel', u); b.addEventListener('pointerleave', u);
+    return b;
   };
-  sel.querySelectorAll('button').forEach((b) => (b.onclick = () => { mode = b.dataset.m; sel.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); draw(); }));
-  draw();
-  v.append(sel, stage, h(`<div style="margin-top:14px">${warnNote('Turns the phone into a controller for the computer running the Uirlis receiver (it creates a virtual Xbox 360 controller via vgamepad — the only kind Windows lets any app emulate, so the "PS5 layout" is just these same buttons relabelled). Needs the receiver with the vgamepad add-on.')}</div>`));
+  const mkStick = (axisKey) => {
+    const base = h(`<div style="position:absolute;width:118px;height:118px;border-radius:50%;background:var(--surface2);border:1px solid var(--line);touch-action:none"></div>`);
+    const nub = h(`<div style="position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px;border-radius:50%;background:var(--a2)"></div>`);
+    base.append(nub); let id = null;
+    const move = (e) => { if (e.pointerId !== id) return; const r = base.getBoundingClientRect(); let x = (e.clientX - r.left) / r.width * 2 - 1, y = (e.clientY - r.top) / r.height * 2 - 1; const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; } nub.style.transform = `translate(${x * 33}px,${y * 33}px)`; rcv('/pad', { [axisKey]: [+x.toFixed(2), +y.toFixed(2)] }).catch(() => {}); };
+    base.addEventListener('pointerdown', (e) => { id = e.pointerId; base.setPointerCapture(e.pointerId); });
+    base.addEventListener('pointermove', move);
+    const end = () => { id = null; nub.style.transform = ''; rcv('/pad', { [axisKey]: [0, 0] }).catch(() => {}); };
+    base.addEventListener('pointerup', end); base.addEventListener('pointercancel', end);
+    return base;
+  };
+  const draw = () => {
+    const L = PAD_LAYOUTS[mode];
+    pad.innerHTML = '';
+    const close = h(`<button class="glass" style="position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:5;padding:6px 16px;border-radius:12px;font-size:12px">Close controller</button>`);
+    close.onclick = () => { pad.style.display = 'none'; };
+    pad.append(close);
+    const brick = h(`<div style="position:absolute;inset:0;padding:18px;box-sizing:border-box"></div>`);
+    pad.append(brick);
+    const bumperStyle = 'position:absolute;top:14px;width:120px;height:40px;border-radius:12px;font-weight:700;font-size:15px';
+    const trigStyle = 'position:absolute;top:60px;width:120px;height:46px;border-radius:12px;font-weight:700;font-size:15px';
+    brick.append(mkBtn(L.shoulder[0], 'glass', bumperStyle + ';left:18px', () => press(L.shoulder[0], true), () => press(L.shoulder[0], false)));
+    brick.append(mkBtn(L.shoulder[1], 'glass', bumperStyle + ';right:18px', () => press(L.shoulder[1], true), () => press(L.shoulder[1], false)));
+    brick.append(mkBtn(mode === 'PS5' ? 'L2' : 'LT', 'glass', trigStyle + ';left:18px', () => trig('L', 1), () => trig('L', 0)));
+    brick.append(mkBtn(mode === 'PS5' ? 'R2' : 'RT', 'glass', trigStyle + ';right:18px', () => trig('R', 1), () => trig('R', 0)));
+    // left stick
+    const ls = mkStick('axis'); ls.style.left = '30px'; ls.style.top = '120px'; brick.append(ls);
+    // d-pad lower-left
+    const dpad = h(`<div style="position:absolute;left:44px;bottom:28px;width:130px;height:130px"></div>`); brick.append(dpad);
+    const dStyle = 'position:absolute;width:42px;height:42px;border-radius:10px';
+    [['Up', 44, 0, 180], ['Down', 44, 88, 0], ['Left', 0, 44, 90], ['Right', 88, 44, -90]].forEach(([b, x, y, rot]) => dpad.append(mkBtn(ic('chev', 18).replace('<svg ', `<svg style="transform:rotate(${rot}deg)" `), 'glass', `${dStyle};left:${x}px;top:${y}px`, () => press('D' + b, true), () => press('D' + b, false))));
+    // face buttons lower-right
+    const faces = h(`<div style="position:absolute;right:36px;top:116px;width:150px;height:150px"></div>`); brick.append(faces);
+    L.face.forEach(([label, col, x, y]) => faces.append(mkBtn(`<b style="color:${col};font-size:19px">${label}</b>`, 'glass', `position:absolute;left:${x - 12}%;top:${y - 12}%;width:48px;height:48px;border-radius:50%`, () => press(label, true), () => press(label, false))));
+    // right stick lower-right under faces
+    const rs = mkStick('axis2'); rs.style.right = '40px'; rs.style.bottom = '24px'; brick.append(rs);
+    // centre menu buttons + guide, in the empty middle of the brick
+    const midStyle = 'position:absolute;top:48%;width:72px;height:36px;border-radius:10px;font-size:11px';
+    brick.append(mkBtn(L.mid[0][0], 'glass', midStyle + ';left:calc(50% - 112px)', () => press(L.mid[0][0], true), () => press(L.mid[0][0], false)));
+    brick.append(mkBtn(L.mid[1][0], 'glass', midStyle + ';right:calc(50% - 112px)', () => press(L.mid[1][0], true), () => press(L.mid[1][0], false)));
+    brick.append(mkBtn('◉', 'glass', 'position:absolute;top:calc(48% - 7px);left:50%;transform:translateX(-50%);width:50px;height:50px;border-radius:50%;font-size:20px', () => press('Guide', true), () => press('Guide', false)));
+    // stick-click: double-tap the sticks presses LS/RS
+    ls.addEventListener('dblclick', () => { press('LS', true); setTimeout(() => press('LS', false), 120); });
+    rs.addEventListener('dblclick', () => { press('RS', true); setTimeout(() => press('RS', false), 120); });
+  };
+  open.onclick = () => { pad.style.display = 'block'; draw(); };
+  sel.querySelectorAll('button').forEach((b) => (b.onclick = () => { mode = b.dataset.m; sel.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); if (pad.style.display === 'block') draw(); }));
+  v.append(sel, open, h(`<div style="margin-top:14px">${warnNote('Opens a full-screen landscape gamepad — turn the phone sideways. Everything is on one brick: both sticks (double-tap to click them), d-pad, four face buttons, bumpers, triggers and menu buttons. It drives a virtual Xbox 360 controller on the computer running the Uirlis receiver (vgamepad, the only kind Windows lets any app emulate, so "PS5 layout" is the same buttons relabelled). Needs the receiver with the vgamepad add-on.')}</div>`));
 };
 
 /* ---------- Screen view: pull screenshots of the PC ---------- */
