@@ -18,6 +18,14 @@
       "screenshotURLs": [],
       "versions": [
         {
+          "version": "0.1.3",
+          "date": "2026-12-05",
+          "localizedDescription": "See the release notes.",
+          "downloadURL": "https://github.com/yeeboein/Uirlis/releases/download/v0.1.3/Uirlis.ipa",
+          "size": 3057194,
+          "minOSVersion": "14.0"
+        },
+        {
           "version": "0.1.2",
           "date": "2026-12-05",
           "localizedDescription": "See the release notes.",
