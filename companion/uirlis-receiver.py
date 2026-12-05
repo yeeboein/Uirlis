@@ -650,15 +650,44 @@ def remove_autostart():
         return False, f"Could not remove autostart: {e}"
 
 
+def _resource(name):
+    """Find a bundled data file whether running from source or a PyInstaller onefile exe."""
+    for base in (getattr(sys, "_MEIPASS", None), HERE):
+        if base:
+            p = os.path.join(base, name)
+            if os.path.exists(p):
+                return p
+    return None
+
+
 def set_window_icon(root):
-    """Give the window/taskbar a purple Uirlis icon instead of the default feather."""
+    """Give the window/taskbar the real Uirlis mobile logo (bundled icon.png), falling back to a
+    drawn purple mark if the asset is missing."""
     try:
-        from PIL import Image, ImageDraw, ImageTk
-        im = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
-        d = ImageDraw.Draw(im)
-        d.rounded_rectangle((4, 4, 60, 60), radius=16, fill=ACCENT)
-        d.ellipse((22, 22, 42, 42), fill="white")
-        root.iconphoto(True, ImageTk.PhotoImage(im))
+        from PIL import Image, ImageTk
+        path = _resource("icon.png")
+        im = Image.open(path).convert("RGBA") if path else None
+        if im is None:
+            from PIL import ImageDraw
+            im = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
+            d = ImageDraw.Draw(im)
+            d.rounded_rectangle((4, 4, 60, 60), radius=16, fill=ACCENT)
+            d.ellipse((22, 22, 42, 42), fill="white")
+        root._uirlis_icon = ImageTk.PhotoImage(im.resize((64, 64)))
+        root.iconphoto(True, root._uirlis_icon)
+    except Exception:
+        pass
+
+
+def open_firewall(port):
+    """Best-effort: let the receiver accept connections from your LAN. On Windows this adds an
+    inbound firewall rule (needs admin; silently skipped otherwise). No-op elsewhere."""
+    if platform.system() != "Windows":
+        return
+    try:
+        subprocess.run(["netsh", "advfirewall", "firewall", "add", "rule", "name=Uirlis Receiver",
+                        "dir=in", "action=allow", "protocol=TCP", f"localport={port}"],
+                       capture_output=True, timeout=8)
     except Exception:
         pass
 
@@ -920,10 +949,13 @@ if __name__ == "__main__":
         print(msg)
         sys.exit(0 if ok else 1)
     address = lan_ip()
+    open_firewall(args.port)
     print("Uirlis Receiver running" + (" (dry run: nothing will move)" if args.dry_run else ""), flush=True)
     print(f"  Address: {address}   Port: {args.port}")
     print(f"  Token:   {args.token}")
     print("  Enter these in Uirlis -> Lab -> Remote -> Remote PC.  Press Ctrl+C to stop.", flush=True)
+    print("  Can't connect from the phone? Make sure both are on the SAME Wi-Fi, allow the", flush=True)
+    print("  Windows Firewall prompt the first time, and on the phone allow Local Network access.", flush=True)
 
     t = threading.Thread(target=run_server, daemon=True)
     t.start()

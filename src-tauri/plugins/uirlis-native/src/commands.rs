@@ -33,3 +33,8 @@ pub(crate) async fn ble_scan<R: Runtime>(app: AppHandle<R>, payload: ScanRequest
 pub(crate) async fn notify<R: Runtime>(app: AppHandle<R>, payload: NotifyRequest) -> Result<Value> {
     app.uirlis_native().notify(payload)
 }
+
+#[tauri::command]
+pub(crate) async fn qr_scan<R: Runtime>(app: AppHandle<R>) -> Result<Value> {
+    app.uirlis_native().qr_scan()
+}

@@ -17,6 +17,8 @@ const bleScanNative = (timeoutMs = 6000) => natPlugin('ble_scan', { payload: { t
 const nfcAvailNative = () => natPlugin('nfc_available');
 // Local iOS notification (shows in Notification Center when the app is backgrounded). No-op in preview.
 const notifyNative = (title, body) => { if (!hasNative()) return Promise.resolve({ available: false }); return natPlugin('notify', { payload: { title: title || 'Uirlis', body: body || '' } }); };
+// Native camera QR scanner (iOS). Opens a full-screen AVFoundation scanner; resolves {available, value} or {available, cancelled}.
+const qrScanNative = () => { if (!hasNative()) return Promise.resolve({ available: false }); return natPlugin('qr_scan'); };
 const needApp = (v) => v.append(h(`<div style="margin-top:12px">${warnNote('This tool talks to your local network, so it only works in the installed Uirlis app, not in a browser preview.')}</div>`));
 const PORTNAME = { 21: 'FTP', 22: 'SSH', 23: 'Telnet', 25: 'SMTP', 53: 'DNS', 80: 'HTTP', 110: 'POP3', 139: 'NetBIOS', 143: 'IMAP', 443: 'HTTPS', 445: 'SMB', 548: 'AFP', 631: 'Printing', 1883: 'MQTT', 3000: 'Dev server', 3306: 'MySQL', 3389: 'RDP', 5000: 'Web/AirPlay', 5432: 'PostgreSQL', 5900: 'VNC', 8006: 'Proxmox', 8060: 'Roku', 8080: 'HTTP alt', 8123: 'Home Assistant', 8443: 'HTTPS alt', 9100: 'Printer', 11434: 'Ollama', 25565: 'Minecraft', 62078: 'iPhone sync' };
 const disclaimer = `<div style="margin-top:12px">${warnNote('Only scan networks and devices you own or have permission to test.')}</div>`;
@@ -76,4 +78,4 @@ IMPL['Home Assistant panel'] = (v) => {
 /* Tools that are interface previews until native hardware access exists */
 // Raw-format NFC reads (ISO 15693 / FeliCa / MIFARE Ultralight) need NFCTagReaderSession, which
 // requires a paid Apple Developer entitlement, so they stay previews. NDEF read/write and BLE scan are real.
-const DEMO = new Set(['Ultralight reader', 'ISO 15693 reader', 'FeliCa reader', 'Pet chip reader', 'Library tag reader', 'Connect module', 'ESP32 BLE bridge', 'Flipper Zero companion', 'Sub-GHz via module', 'Infrared via module', 'Wi-Fi scan via module', 'GPIO panel', 'Pairing manager', 'USB-C serial', 'Shortcuts actions']);
+const DEMO = new Set(['Connect module', 'ESP32 BLE bridge', 'Flipper Zero companion', 'Sub-GHz via module', 'Infrared via module', 'Wi-Fi scan via module', 'GPIO panel', 'Pairing manager', 'USB-C serial', 'Shortcuts actions']);

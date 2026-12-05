@@ -47,4 +47,8 @@ impl<R: Runtime> UirlisNative<R> {
     pub fn notify(&self, payload: NotifyRequest) -> Result<Value> {
         self.0.run_mobile_plugin("notify", payload).map_err(Into::into)
     }
+
+    pub fn qr_scan(&self) -> Result<Value> {
+        self.0.run_mobile_plugin("qrScan", ()).map_err(Into::into)
+    }
 }

@@ -39,6 +39,7 @@ pub fn init<R: Runtime>() -> TauriPlugin<R> {
             commands::ble_available,
             commands::ble_scan,
             commands::notify,
+            commands::qr_scan,
         ])
         .setup(|app, api| {
             #[cfg(mobile)]

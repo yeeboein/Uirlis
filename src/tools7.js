@@ -84,8 +84,8 @@ IMPL['GPS tools'] = (v) => {
   const grid = h('<div class="kv" style="margin-top:12px"></div>');
   const map = slippyMap({ height: 260, z: 15 });
   const btns = h('<div class="seg glass" style="margin-top:12px"></div>');
-  const copy = h('<button>Copy</button>'), share = h('<button>Share</button>'), osm = h('<button>Apple Maps</button>');
-  btns.append(copy, share, osm);
+  const copy = h('<button>Copy</button>'), share = h('<button>Share</button>');
+  btns.append(copy, share);
   let last = null;
   const id = navigator.geolocation.watchPosition((p) => {
     const c = p.coords; last = c;
@@ -101,9 +101,8 @@ IMPL['GPS tools'] = (v) => {
   }, (e) => { big.innerHTML = `<h3>Location unavailable</h3><div class="dim small">${esc(e.message || 'Permission denied')}</div>`; }, { enableHighAccuracy: true, maximumAge: 1000, timeout: 20000 });
   track(() => navigator.geolocation.clearWatch(id));
   copy.onclick = () => { if (last) { try { navigator.clipboard.writeText(fmtLatLon(last.latitude, last.longitude)); } catch {} toast('Coordinates copied'); } };
-  share.onclick = () => { if (last && navigator.share) navigator.share({ title: 'My location', url: `https://maps.google.com/?q=${last.latitude},${last.longitude}` }).catch(() => {}); else toast('Sharing not available'); };
-  osm.onclick = () => { if (last) appleMaps(last.latitude, last.longitude, 'I am here'); };
-  v.append(big, map.el, grid, btns, h(`<div style="margin-top:12px">${warnNote('Reads your real location from the phone GPS (CoreLocation). Nothing leaves the phone unless you tap Share or Open map.')}</div>`));
+  share.onclick = () => { if (last && navigator.share) navigator.share({ title: 'My location', text: fmtLatLon(last.latitude, last.longitude) }).catch(() => {}); else toast('Sharing not available'); };
+  v.append(big, map.el, grid, btns, h(`<div style="margin-top:12px">${warnNote('Reads your real location from the phone GPS (CoreLocation). Nothing leaves the phone unless you tap Share.')}</div>`));
 };
 alias(['GPS view', 'GPS coordinates'], 'GPS tools');
 
@@ -136,7 +135,7 @@ IMPL['GPS manipulator'] = (v) => {
     catch (e) { out.textContent = 'Could not reach the PC receiver: ' + e.message; }
     finally { reset.disabled = false; }
   };
-  v.append(info, map.el, coords, inRow, set, reset, appleMapsBtn(() => picked, 'Simulated spot'), out,
+  v.append(info, map.el, coords, inRow, set, reset, out,
     h(`<div style="margin-top:12px">${warnNote('This uses Apple\'s own developer "simulate location" feature, driven over USB by the receiver (pip install pymobiledevice3). Plug the phone into the PC running the receiver and trust it. iOS 17+ needs the receiver started with admin/sudo for the tunnel. It changes the location every app on the phone sees — use it on your own device, for testing. Tap Stop to return to the real GPS (unplugging or rebooting also clears it).')}</div>`));
 };
 alias(['Location spoofer', 'Mock location', 'Fake GPS'], 'GPS manipulator');
@@ -158,7 +157,7 @@ IMPL['Where am I'] = (v) => {
   let last = null;
   const load = async () => { try { const c = await getOnce(); last = { lat: c.latitude, lon: c.longitude }; big.innerHTML = `<h3>${fmtLatLon(c.latitude, c.longitude)}</h3><div class="dim small">${toDMS(c.latitude, 'N', 'S')}  ${toDMS(c.longitude, 'E', 'W')} · ±${fx(c.accuracy, 0)} m</div>`; map.setCenter(c.latitude, c.longitude); } catch (e) { big.innerHTML = `<h3>Location unavailable</h3><div class="dim small">${esc(e.message || e)}</div>`; } };
   b.onclick = load;
-  v.append(big, map.el, appleMapsBtn(() => last, 'I am here'), b);
+  v.append(big, map.el, b);
   load();
 };
 
@@ -170,8 +169,7 @@ IMPL['Coordinate converter'] = (v) => {
   inp.oninput = upd;
   const cur = h('<button class="btn alt full" style="margin-top:10px">Use my location</button>');
   cur.onclick = async () => { try { const c = await getOnce(); inp.value = fmtLatLon(c.latitude, c.longitude); upd(); } catch (e) { toast('' + (e.message || e)); } };
-  const mp = appleMapsBtn(() => { const m = inp.value.split(/[ ,]+/).map(Number).filter((x) => !Number.isNaN(x)); return m.length >= 2 ? { lat: m[0], lon: m[1] } : null; });
-  v.append(inp, cur, out, mp); upd();
+  v.append(inp, cur, out); upd();
 };
 
 /* ---------- Distance & bearing ---------- */
@@ -191,7 +189,7 @@ IMPL['Distance & bearing'] = (v) => {
 IMPL['Waypoints'] = (v) => {
   S.waypoints = S.waypoints || [];
   const list = h('<div style="margin-top:12px"></div>');
-  const render = () => { list.innerHTML = ''; if (!S.waypoints.length) { list.append(h('<div class="hint">No saved points yet</div>')); return; } S.waypoints.forEach((w, i) => { const row = h(`<div class="row glass" style="--h:${HUE.lab}"><span class="ri">${ic('tag', 18)}</span><span class="rt"><b>${esc(w.name)}</b><span class="mono">${fmtLatLon(w.lat, w.lon)}</span></span></div>`); const open = h('<button class="btn sm">Map</button>'); open.onclick = () => appleMaps(w.lat, w.lon, w.name); const del = h('<button class="btn sm alt">✕</button>'); del.onclick = () => { S.waypoints.splice(i, 1); save(); render(); }; row.append(open, del); list.append(row); }); };
+  const render = () => { list.innerHTML = ''; if (!S.waypoints.length) { list.append(h('<div class="hint">No saved points yet</div>')); return; } S.waypoints.forEach((w, i) => { const row = h(`<div class="row glass" style="--h:${HUE.lab}"><span class="ri">${ic('tag', 18)}</span><span class="rt"><b>${esc(w.name)}</b><span class="mono">${fmtLatLon(w.lat, w.lon)}</span></span></div>`); const cp = h('<button class="btn sm">Copy</button>'); cp.onclick = () => { try { navigator.clipboard.writeText(fmtLatLon(w.lat, w.lon)); } catch {} toast('Copied'); }; const del = h('<button class="btn sm alt">✕</button>'); del.onclick = () => { S.waypoints.splice(i, 1); save(); render(); }; row.append(cp, del); list.append(row); }); };
   const add = h(`<button class="btn full" style="margin-top:12px">${ic('tag', 18)} Save my location</button>`);
   add.onclick = async () => { try { const c = await getOnce(); const name = prompt('Name this waypoint', `Point ${S.waypoints.length + 1}`) || `Point ${S.waypoints.length + 1}`; S.waypoints.unshift({ name, lat: c.latitude, lon: c.longitude, at: Date.now() }); save(); render(); } catch (e) { toast('' + (e.message || e)); } };
   v.append(add, list); render();

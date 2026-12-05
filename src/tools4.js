@@ -95,8 +95,20 @@ const rcvSetup = (v) => {
   const c = rcvCfg();
   const ip = h(`<input placeholder="PC address, e.g. 192.168.1.20" class="mono" autocapitalize="off" value="${esc(c.ip)}">`), tk = h(`<input placeholder="Token shown by the receiver" class="mono" autocapitalize="off" style="margin-top:8px" value="${esc(c.token)}">`), st = h('<div class="dim small" style="margin:8px 2px 14px">Not connected</div>');
   const t = h('<button class="btn alt sm" style="margin-top:8px">Test connection</button>'), usb = h(`<button class="btn alt sm" style="margin-top:8px">${ic('link', 15)} Find over USB cable</button>`), qr = h(`<button class="btn alt sm" style="margin-top:8px">${ic('nfc', 15)} Scan to pair</button>`);
-  const test = async () => { c.ip = ip.value.trim(); c.token = tk.value.trim(); save(); try { const r = await rcv('/ping'); st.textContent = `Connected to ${r.name} (${r.platform})`; st.style.color = 'var(--a1)'; } catch (e) { st.textContent = 'Not connected: ' + e.message; st.style.color = ''; } };
+  const help = h(`<div style="margin-top:10px;display:none">${warnNote('Can\'t connect? 1) Phone and PC must be on the same Wi-Fi. 2) The first time, allow Uirlis to use the Local Network when iOS asks (Settings → Uirlis → Local Network if you missed it). 3) Keep the receiver running and let it through your firewall (it offers to open the port on Windows). 4) Over a USB cable instead, plug in, turn on Personal Hotspot, then tap Find over USB cable.')}</div>`);
+  const test = async () => { c.ip = ip.value.trim(); c.token = tk.value.trim(); save(); try { const r = await rcv('/ping'); st.textContent = `Connected to ${r.name} (${r.platform})`; st.style.color = 'var(--a1)'; help.style.display = 'none'; } catch (e) { st.textContent = 'Not connected: ' + e.message; st.style.color = ''; help.style.display = c.ip ? 'block' : 'none'; } };
+  const applyPair = (text) => { let o = null; try { o = JSON.parse(text); } catch {} if (o && o.ip) { c.ip = o.ip; c.port = o.port || c.port; c.token = o.token || ''; ip.value = c.ip; tk.value = c.token; save(); test(); return true; } return false; };
   const scanPair = async () => {
+    // On the phone, use the native AVFoundation scanner — getUserMedia is unreliable under Tauri's custom scheme.
+    if (hasNative()) {
+      try {
+        const r = await qrScanNative();
+        if (r && r.cancelled) return;
+        if (r && r.value) { if (!applyPair(r.value)) toast('That QR code is not a Uirlis pairing code'); return; }
+        if (r && r.available === false) { toast(r.reason || 'Camera unavailable'); return; }
+      } catch (e) { toast('Scanner error: ' + (e.message || e)); return; }
+      return;
+    }
     if (typeof jsQR === 'undefined') return toast('QR scanner not available');
     const ov = h('<div style="position:fixed;inset:0;z-index:10000;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center"></div>');
     const vid = h('<video playsinline style="max-width:100%;max-height:78%;border-radius:12px"></video>');
@@ -110,7 +122,7 @@ const rcvSetup = (v) => {
     const cv = document.createElement('canvas'), cx = cv.getContext('2d');
     const tick = () => {
       if (done) return;
-      if (vid.videoWidth) { cv.width = vid.videoWidth; cv.height = vid.videoHeight; cx.drawImage(vid, 0, 0); const d = cx.getImageData(0, 0, cv.width, cv.height), r = jsQR(d.data, d.width, d.height); if (r && r.data) { let o = null; try { o = JSON.parse(r.data); } catch {} if (o && o.ip) { c.ip = o.ip; c.port = o.port || c.port; c.token = o.token || ''; ip.value = c.ip; tk.value = c.token; save(); stop(); test(); return; } } }
+      if (vid.videoWidth) { cv.width = vid.videoWidth; cv.height = vid.videoHeight; cx.drawImage(vid, 0, 0); const d = cx.getImageData(0, 0, cv.width, cv.height), r = jsQR(d.data, d.width, d.height); if (r && r.data) { if (applyPair(r.data)) { stop(); return; } } }
       raf = requestAnimationFrame(tick);
     };
     tick();
@@ -122,7 +134,7 @@ const rcvSetup = (v) => {
     if (found) { ip.value = found; await test(); } else { st.textContent = 'No receiver found over USB. Plug in, enable Personal Hotspot, and keep the receiver running.'; }
   };
   t.onclick = test; usb.onclick = findUsb; qr.onclick = scanPair; ip.onchange = tk.onchange = test;
-  v.append(ip, tk, h('<div class="flex" style="flex-wrap:wrap;gap:8px"></div>')); v.lastChild.append(t, usb, qr); v.append(st);
+  v.append(ip, tk, h('<div class="flex" style="flex-wrap:wrap;gap:8px"></div>')); v.lastChild.append(t, usb, qr); v.append(st, help);
   if (c.ip) test();
 };
 const rcvHelp = `<div style="margin-top:14px">${warnNote('Needs the free Uirlis Receiver running on your computer (Python, one file, included in the repo under companion/). It listens only on your own network and requires the token.')}</div>`;

@@ -39,4 +39,8 @@ impl<R: Runtime> UirlisNative<R> {
     pub fn notify(&self, _payload: NotifyRequest) -> Result<Value> {
         Ok(json!({ "available": false, "reason": "Notifications are only available on iPhone" }))
     }
+
+    pub fn qr_scan(&self) -> Result<Value> {
+        Ok(json!({ "available": false, "reason": "The camera scanner is only available on iPhone" }))
+    }
 }

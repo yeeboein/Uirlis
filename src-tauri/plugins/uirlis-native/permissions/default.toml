@@ -9,4 +9,5 @@ permissions = [
     "allow-ble-available",
     "allow-ble-scan",
     "allow-notify",
+    "allow-qr-scan",
 ]

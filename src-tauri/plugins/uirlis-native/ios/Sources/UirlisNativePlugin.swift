@@ -1,3 +1,4 @@
+import AVFoundation
 import CoreBluetooth
 import CoreNFC
 import SwiftRs
@@ -235,9 +236,118 @@ extension Double {
     }
 }
 
+// MARK: - QR scanner (native camera, avoids WKWebView getUserMedia limits)
+
+class QRScanner: NSObject, AVCaptureMetadataOutputObjectsDelegate {
+    var invoke: Invoke?
+    var session: AVCaptureSession?
+    weak var vc: UIViewController?
+    var done = false
+
+    func scan(_ invoke: Invoke) {
+        self.invoke = invoke
+        self.done = false
+        DispatchQueue.main.async { self.present() }
+    }
+
+    private func topViewController() -> UIViewController? {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        let window = scenes.flatMap { $0.windows }.first { $0.isKeyWindow } ?? scenes.first?.windows.first
+        var top = window?.rootViewController
+        while let p = top?.presentedViewController { top = p }
+        return top
+    }
+
+    private func finish(_ value: String?) {
+        if done { return }
+        done = true
+        session?.stopRunning()
+        DispatchQueue.main.async {
+            self.vc?.dismiss(animated: true)
+            if let value = value {
+                self.invoke?.resolve(["available": true, "value": value])
+            } else {
+                self.invoke?.resolve(["available": true, "cancelled": true])
+            }
+            self.invoke = nil
+        }
+    }
+
+    private func present() {
+        let session = AVCaptureSession()
+        guard let device = AVCaptureDevice.default(for: .video),
+              let input = try? AVCaptureDeviceInput(device: device),
+              session.canAddInput(input) else {
+            invoke?.resolve(["available": false, "reason": "No camera available"])
+            invoke = nil
+            return
+        }
+        session.addInput(input)
+        let output = AVCaptureMetadataOutput()
+        guard session.canAddOutput(output) else {
+            invoke?.resolve(["available": false, "reason": "Camera output unavailable"])
+            invoke = nil
+            return
+        }
+        session.addOutput(output)
+        output.setMetadataObjectsDelegate(self, queue: .main)
+        output.metadataObjectTypes = [.qr]
+        self.session = session
+
+        let controller = UIViewController()
+        controller.view.backgroundColor = .black
+        let preview = AVCaptureVideoPreviewLayer(session: session)
+        preview.frame = UIScreen.main.bounds
+        preview.videoGravity = .resizeAspectFill
+        controller.view.layer.addSublayer(preview)
+
+        let label = UILabel()
+        label.text = "Point at the QR code in the receiver window"
+        label.textColor = .white
+        label.textAlignment = .center
+        label.numberOfLines = 0
+        label.translatesAutoresizingMaskIntoConstraints = false
+        controller.view.addSubview(label)
+
+        let cancel = UIButton(type: .system)
+        cancel.setTitle("Cancel", for: .normal)
+        cancel.setTitleColor(.white, for: .normal)
+        cancel.backgroundColor = UIColor(white: 0, alpha: 0.5)
+        cancel.layer.cornerRadius = 12
+        cancel.translatesAutoresizingMaskIntoConstraints = false
+        cancel.addTarget(self, action: #selector(cancelTapped), for: .touchUpInside)
+        controller.view.addSubview(cancel)
+
+        NSLayoutConstraint.activate([
+            label.leadingAnchor.constraint(equalTo: controller.view.leadingAnchor, constant: 24),
+            label.trailingAnchor.constraint(equalTo: controller.view.trailingAnchor, constant: -24),
+            label.topAnchor.constraint(equalTo: controller.view.safeAreaLayoutGuide.topAnchor, constant: 24),
+            cancel.centerXAnchor.constraint(equalTo: controller.view.centerXAnchor),
+            cancel.bottomAnchor.constraint(equalTo: controller.view.safeAreaLayoutGuide.bottomAnchor, constant: -30),
+            cancel.widthAnchor.constraint(equalToConstant: 140),
+            cancel.heightAnchor.constraint(equalToConstant: 48),
+        ])
+
+        controller.modalPresentationStyle = .fullScreen
+        self.vc = controller
+        topViewController()?.present(controller, animated: true)
+        DispatchQueue.global(qos: .userInitiated).async { session.startRunning() }
+    }
+
+    @objc private func cancelTapped() { finish(nil) }
+
+    func metadataOutput(_ output: AVCaptureMetadataOutput, didOutput metadataObjects: [AVMetadataObject],
+                        from connection: AVCaptureConnection) {
+        guard let obj = metadataObjects.first as? AVMetadataMachineReadableCodeObject,
+              let value = obj.stringValue else { return }
+        finish(value)
+    }
+}
+
 // MARK: - Plugin
 
 class UirlisNativePlugin: Plugin {
+    let qr = QRScanner()
     var nfc: AnyObject?
     let ble = BLEScanner()
 
@@ -287,6 +397,10 @@ class UirlisNativePlugin: Plugin {
     @objc public func bleScan(_ invoke: Invoke) throws {
         let args = try invoke.parseArgs(ScanArgs.self)
         ble.scan(invoke, timeoutMs: args.timeoutMs ?? 6000)
+    }
+
+    @objc public func qrScan(_ invoke: Invoke) throws {
+        qr.scan(invoke)
     }
 
     @objc public func notify(_ invoke: Invoke) throws {

@@ -6,7 +6,7 @@ const warnNote = (t) => `<div class="warn">${ic('warn', 16)}<span>${t}</span></d
 
 /* ---------- catalog: Lab only ---------- */
 const LAB = {
-  'NFC': ['nfc', ['NFC reader','Copy tag','Paste tag','Tag scanner','NDEF viewer','NDEF builder','Write text','Write URL','Write Wi-Fi','Write vCard','Write phone number','Write SMS','Write email','Write location','Write calendar event','Write app link','Write social profile','Write Bluetooth pairing','Write chat link','Write payment link','Tag cloner (NDEF)','Tag formatter','Tag eraser','Tag lock (read-only)','NTAG password protect','NTAG memory dump','NTAG counter','Originality signature check','Ultralight reader','ISO 15693 reader','FeliCa reader','APDU console','Tag type identifier','Tag capacity check','Tag speed test','Tag health test','Scan history','Saved tags','Tag templates','Batch writer','Tag diff','Tag inventory','Tag labels','Tap automation','Wi-Fi share card','Contact card','Pet chip reader','Library tag reader','Check-in tags','Tag scavenger hunt','Geocache tags','Business card designer','Tag QR twin']],
+  'NFC': ['nfc', ['NDEF viewer','NDEF builder','Write text','Write URL','Write Wi-Fi','Write vCard','Write phone number','Write SMS','Write email','Write location','Write calendar event','Write app link','Write social profile','Write Bluetooth pairing','Write chat link','Write payment link','Tag capacity check','Saved tags','Tag templates','Batch writer','Tag diff','Tag inventory','Tag labels','Tap automation','Wi-Fi share card','Contact card','Check-in tags','Tag scavenger hunt','Geocache tags','Business card designer','Tag QR twin']],
   'Bluetooth': ['bluetooth', ['Device radar','BLE scanner','RSSI graph','Fox hunt','Proximity alarm','Tracker detector','Tracker alert log','iBeacon scanner','iBeacon broadcaster','Eddystone viewer','Advertisement decoder','GATT explorer','Characteristic read / write','Service UUID lookup','Company ID lookup','BLE serial terminal','Battery level reader','Heart-rate viewer','Device history','Signal heatmap','BLE logger']],
   'Remote': ['remote', ['Remote PC','Open page on PC','Controller','Screen view','Display on PC','TV remote','Wake-on-LAN','SSH terminal','VNC viewer','RDP viewer','Home Assistant panel','MQTT dashboard','Webhook buttons','HTTP button board','Shortcuts runner','Camera shutter remote','Minecraft RCON console','Linux box macros','Serial over BLE','ESP32 control panel','Smart plug control','Light control (local)']],
   'Share': ['link', ['App inject','Injected apps','Wireless Share','USB file access','AirDrop to device']],
@@ -34,7 +34,7 @@ const mk = (ids) => ids.map((id) => ({ id, size: 1 }));
 const DEFAULT = () => ({
   theme: 0, custom: '', layout: 'grid', wall: 0, radius: 24, active: 0, chargeBannerSeen: false,
   screens: [
-    { name: 'Main', tiles: mk(['l:App inject', 'sec:lab', 'l:NFC reader', 'l:Copy tag', 'l:Device radar', 'l:GPS tools', 'l:GPS manipulator', 'l:Injected apps', 'l:Remote PC', 'l:TV remote', 'l:LAN scanner', 'l:Netcat', 'l:Wireless Share', 'l:Wake-on-LAN']) },
+    { name: 'Main', tiles: mk(['l:App inject', 'sec:lab', 'l:Device radar', 'l:GPS tools', 'l:GPS manipulator', 'l:Injected apps', 'l:Remote PC', 'l:TV remote', 'l:LAN scanner', 'l:Netcat', 'l:Wireless Share', 'l:Wake-on-LAN']) },
     { name: 'GPS', tiles: mk(['l:GPS tools', 'l:GPS manipulator', 'l:Where am I', 'l:Distance & bearing', 'l:Waypoints', 'l:Speedometer', 'l:Trip recorder', 'l:Route spoof']) },
     { name: 'Network', tiles: mk(['l:LAN scanner', 'l:Port scanner', 'l:Netcat', 'l:Whois', 'l:DNS lookup', 'l:Certificate inspector']) },
   ],
@@ -98,7 +98,7 @@ const COMPANION_URL = 'https://github.com/yeeboein/Uirlis/releases/latest';
 const openCompanionLink = () => { try { window.open(COMPANION_URL, '_blank'); } catch { location.href = COMPANION_URL; } };
 
 /* ---------- in-app updater ---------- */
-const APPVER = '0.1.2'; // kept in step with src-tauri/tauri.conf.json by the build
+const APPVER = '0.1.3'; // kept in step with src-tauri/tauri.conf.json by the build
 const GH_REPO = 'yeeboein/Uirlis';
 // AltStore / SideStore read a source JSON and then update sideloaded apps on their own.
 const ALT_SOURCE = `https://raw.githubusercontent.com/${GH_REPO}/main/altstore-source.json`;
@@ -314,7 +314,7 @@ function vSection(v) {
   const total = Object.values(LAB).reduce((a, [, l]) => a + l.length, 0);
   v.append(h(`<div class="card glass hero"><h3>${ic('lab', 20)} Uirlis Lab</h3><div class="dim small">A pocket multitool for tags, radios, networks and the computers you own. Built for gear you own or have permission to test. ${Object.values(LAB).reduce((a, [, l]) => a + l.filter((n) => isWorking('lab', n)).length, 0)} of ${total} tools work today.</div></div>`));
   const q = h('<div class="rgrid"></div>');
-  [['nfc', 'NFC reader'], ['radar', 'Device radar'], ['mouse', 'Remote PC'], ['screen', 'TV remote'], ['lock', 'Cipher lab'], ['terminal', 'Netcat']].forEach(([i, n]) => { const b = h(`<button class="glass">${ic(i, 24)}</button>`); b.title = n; b.onclick = () => go({ tab: 'lab', sub: 'tool', name: n }); q.append(b); });
+  [['radar', 'Device radar'], ['mouse', 'Remote PC'], ['screen', 'TV remote'], ['lock', 'Cipher lab'], ['terminal', 'Netcat']].forEach(([i, n]) => { const b = h(`<button class="glass">${ic(i, 24)}</button>`); b.title = n; b.onclick = () => go({ tab: 'lab', sub: 'tool', name: n }); q.append(b); });
   v.append(q, h('<div style="height:14px"></div>'));
   catGrid(v, kind);
   v.append(h(`<div style="margin-top:12px">${warnNote('iPhone hardware can’t emulate NFC cards, transmit infrared or sub-GHz, or put Wi-Fi in monitor mode. Those tools unlock with a Module (ESP32, Flipper Zero or a Uirlis dongle) over Bluetooth or USB-C.')}</div>`));
@@ -340,33 +340,7 @@ const io = (v, ph, fn) => {
 
 /* --- lab: NFC --- */
 const kv = (o) => `<div class="kv">${Object.entries(o).map(([k, x]) => `<b>${k}</b><span>${esc(x)}</span>`).join('')}</div>`;
-IMPL['NFC reader'] = (v) => {
-  const stage = h(`<div class="rings"><i></i><i></i><i></i><div class="core">${ic('nfc', 40)}</div></div>`);
-  const msg = h('<div class="dim" style="text-align:center;margin-bottom:12px">Hold the top of your iPhone against a tag</div>'); const out = h('<div></div>');
-  const b = h('<button class="btn full">Start scan</button>');
-  const sample = () => { msg.textContent = 'Tag found (sample data — open on iPhone for real tags)'; out.append(h(`<div class="card glass">${kv({ Type: 'NTAG215 (ISO 14443-3A)', UID: '04:7A:2C:B1:5E:90:81', Memory: '504 bytes, 62 used', Locked: 'No', Record: 'URL  https://example.com', Writable: 'Yes' })}</div>`)); };
-  b.onclick = async () => {
-    out.innerHTML = ''; msg.textContent = 'Scanning…';
-    if (!hasNative()) { setTimeout(() => { sample(); }, 1200); return; }
-    try {
-      const r = await nfcReadNative();
-      if (!r.available) { msg.textContent = r.reason || 'NFC not available'; return; }
-      const recs = r.records || [];
-      msg.textContent = recs.length ? 'Tag read' : 'Tag was empty';
-      recs.forEach((rec) => out.append(h(`<div class="card glass">${kv({ Kind: rec.kind || 'raw', Content: rec.text || '' })}</div>`)));
-    } catch (e) {
-      const m = (e.message || '' + e);
-      if (/not available/i.test(m)) { msg.textContent = 'NFC is turned off for this install'; out.append(h(`<div style="margin-top:10px">${warnNote('iPhone NFC only switches on when the app is signed with a paid Apple Developer certificate. A free-account sideload (AltStore/SideStore free) cannot get the NFC entitlement, so iOS reports it unavailable. Sign with a paid cert (AltStore PAL / a paid Apple ID) and NFC turns on — the entitlement is already in the build.')}</div>`)); }
-      else msg.textContent = 'Scan ended: ' + m;
-    }
-  };
-  const banner = h('<div style="margin-top:12px"></div>');
-  v.append(stage, msg, b, h('<div style="height:14px"></div>'), out, banner, h(`<div style="margin-top:12px">${warnNote('On iPhone this uses CoreNFC to read NDEF tags. iOS cannot emulate cards or read MIFARE Classic. In the browser preview it shows sample data.')}</div>`));
-  // Up-front availability check so NFC never just looks broken.
-  if (hasNative()) nfcAvailNative().then((r) => { if (r && r.available === false) banner.innerHTML = warnNote('NFC is turned off for this install. iPhone only enables NFC when the app is signed with a PAID Apple Developer certificate — a free Apple ID (AltStore/SideStore free) cannot get the NFC entitlement, so iOS reports it unavailable. The entitlement is already in the build; sign with a paid cert to turn it on.'); }).catch(() => {});
-};
-alias(['Tag scanner', 'NDEF viewer', 'Tag type identifier', 'Ultralight reader', 'ISO 15693 reader', 'FeliCa reader', 'Pet chip reader', 'Library tag reader'], 'NFC reader');
-const URIP = [['https://www.', 2], ['http://www.', 1], ['https://', 4], ['http://', 3], ['tel:', 5], ['mailto:', 6]];
+const URIP =[['https://www.', 2], ['http://www.', 1], ['https://', 4], ['http://', 3], ['tel:', 5], ['mailto:', 6]];
 function ndefBytes(type, a, b) {
   const enc = new TextEncoder(); let hdr = 0xD1, typ, pay;
   if (type === 'Text') { typ = enc.encode('T'); pay = [2, 101, 110, ...enc.encode(a)]; }
@@ -388,17 +362,8 @@ IMPL['NDEF builder'] = (v) => {
   const upd = () => { a.placeholder = ph[cur]; b2.style.display = cur === 'vCard' ? '' : 'none'; chips.querySelectorAll('.chip').forEach((c) => c.classList.toggle('on', c.textContent === cur)); const by = ndefBytes(cur, a.value || ph[cur], b2.value || '000'); out.textContent = by.map((x) => x.toString(16).padStart(2, '0')).join(' ').toUpperCase(); info.textContent = `${by.length} bytes on tag (NDEF message in TLV). Fits NTAG213 (144) / 215 (504) / 216 (888).`; };
   types.forEach((t) => { const c = h(`<button class="chip glass">${t}</button>`); c.onclick = () => { cur = t; upd(); }; chips.append(c); });
   a.oninput = upd; b2.oninput = upd;
-  const w = h(`<button class="btn full" style="margin-top:6px">${ic('nfc', 18)} Write to tag</button>`);
-  w.onclick = async () => {
-    if (!hasNative()) return toast('Open on iPhone to write a tag');
-    const val = a.value || ph[cur];
-    const kind = cur === 'URL' ? 'url' : 'text';
-    const payload = kind === 'url' ? val : (cur === 'Text' ? val : `${cur}: ${val}`);
-    toast('Hold your iPhone to the tag…');
-    try { const r = await nfcWriteNative(kind, payload); toast(r.written ? 'Written to tag' : (r.reason || 'Write ended')); }
-    catch (e) { toast('Write ended: ' + (e.message || e)); }
-  };
-  v.append(chips, a, b2, info, out, w); upd();
+  const note = h(`<div style="margin-top:12px">${warnNote('This builds the NDEF payload bytes. Writing to a physical tag needs NFC write access, which an iPhone only grants with a paid Apple Developer certificate. Copy these bytes and write them with another NFC app such as NFC Tools.')}</div>`);
+  v.append(chips, a, b2, info, out, note); upd();
 };
 alias(['Write text', 'Write URL', 'Write phone number', 'Write SMS', 'Write email', 'Write location', 'Write vCard', 'Contact card', 'Tag templates', 'Batch writer', 'Business card designer'], 'NDEF builder');
 

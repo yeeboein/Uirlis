@@ -5,6 +5,7 @@ const COMMANDS: &[&str] = &[
     "ble_available",
     "ble_scan",
     "notify",
+    "qr_scan",
 ];
 
 fn main() {
