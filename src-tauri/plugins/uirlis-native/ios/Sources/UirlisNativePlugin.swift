@@ -111,11 +111,13 @@ class NFCReader: NSObject, NFCNDEFReaderSessionDelegate {
         var out: [String: Any] = [:]
         out["tnf"] = rec.typeNameFormat.rawValue
         out["type"] = String(data: rec.type, encoding: .utf8) ?? rec.type.map { String(format: "%02x", $0) }.joined()
-        // Best-effort text/URI decoding
+        // Best-effort text/URI decoding. wellKnownTypeTextPayload() returns a
+        // non-optional tuple (String?, Locale?), so it can't be used with `if let`.
+        let (textPayload, _) = rec.wellKnownTypeTextPayload()
         if let url = rec.wellKnownTypeURIPayload() {
             out["kind"] = "url"
             out["text"] = url.absoluteString
-        } else if let (text, _) = rec.wellKnownTypeTextPayload() {
+        } else if let text = textPayload {
             out["kind"] = "text"
             out["text"] = text
         } else {
