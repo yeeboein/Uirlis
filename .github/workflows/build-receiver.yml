@@ -55,6 +55,17 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with: { path: out }
+      - name: Write the release notes to a file
+        run: |
+          cat > "$RUNNER_TEMP/notes.md" <<'NOTES_EOF'
+          Companion program for your computer. Download the file for your OS, run it, and enter the address + token it prints into Uirlis under Lab -> Remote -> Remote PC.
+
+          Windows: run the .exe (SmartScreen may warn since it is unsigned -- More info -> Run anyway).
+          macOS: unzip, then right-click -> Open the first time (Gatekeeper warns since it is unsigned).
+          Linux: chmod +x the file, then run it.
+
+          Source: companion/uirlis-receiver.py in this repo.
+          NOTES_EOF
       - name: Tag and publish a release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -67,11 +78,5 @@ jobs:
             out/macos-zip/Uirlis-Receiver-macOS.zip \
             out/linux-bin/Uirlis-Receiver-Linux \
             --title "Uirlis Receiver" \
-            --notes "Companion program for your computer. Download the file for your OS, run it, and enter the address + token it prints into Uirlis under Lab → Remote → Remote PC.
-
-Windows: run the .exe (SmartScreen may warn since it is unsigned — More info → Run anyway).
-macOS: unzip, then right-click → Open the first time (Gatekeeper warns since it is unsigned).
-Linux: chmod +x the file, then run it.
-
-Source: companion/uirlis-receiver.py in this repo." \
+            --notes-file "$RUNNER_TEMP/notes.md" \
             --latest
