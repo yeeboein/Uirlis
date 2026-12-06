@@ -25,6 +25,15 @@ import argparse, base64, json, io, os, platform, secrets, socket, subprocess, sy
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 
+# Self-dispatch: the frozen .exe bundles pymobiledevice3 but has no external Python to run it, so
+# the GPS code re-invokes THIS exe with a "__pmd3__" sentinel. When we see it, behave as the
+# pymobiledevice3 CLI (running inside our own interpreter, where the module IS importable) and exit.
+if len(sys.argv) >= 2 and sys.argv[1] == "__pmd3__":
+    import runpy
+    sys.argv = ["pymobiledevice3"] + sys.argv[2:]
+    runpy.run_module("pymobiledevice3", run_name="__main__")
+    sys.exit(0)
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 CONFIG_PATH = os.path.join(HERE, "uirlis-receiver-config.json")
 EXE_EXTS = {".exe", ".msi", ".bat", ".cmd", ".ps1", ".app", ".dmg", ".pkg", ".sh", ".command", ".appimage", ".deb", ".rpm", ".apk", ".py", ".zip"}
@@ -168,15 +177,19 @@ def open_with_os(path):
 
 
 FROZEN = getattr(sys, "frozen", False)
-PMD3_HELP = ("pymobiledevice3 not found on this PC. Install Python from python.org, then run:  "
-             "pip install pymobiledevice3   (the receiver .exe cannot bundle it).")
+PMD3_HELP = ("pymobiledevice3 could not run. The .exe bundles it; if this persists, install Python "
+             "from python.org and run:  pip install pymobiledevice3")
 
 
 def _pmd3_bases():
-    """Command prefixes to try for pymobiledevice3, best first. NEVER use sys.executable when we
-    are a PyInstaller .exe -- there sys.executable is THIS receiver, so '-m pymobiledevice3' just
-    prints the receiver's own usage. Use the standalone command and real Python launchers instead."""
-    bases = [["pymobiledevice3"]]
+    """Command prefixes to try for pymobiledevice3, best first. In the frozen .exe the module is
+    bundled but there is no external Python, so we re-invoke OURSELVES with the __pmd3__ sentinel
+    (handled at the top of this file) to run the bundled pymobiledevice3 in our own interpreter.
+    A plain '-m pymobiledevice3' on sys.executable would just re-run the receiver, so never do that."""
+    bases = []
+    if FROZEN:
+        bases.append([sys.executable, "__pmd3__"])   # run the bundled pymobiledevice3 inside this exe
+    bases.append(["pymobiledevice3"])
     for py in (["py", "-3"], ["python"], ["python3"]):
         bases.append(py + ["-m", "pymobiledevice3"])
     if not FROZEN:
@@ -202,7 +215,10 @@ def _run_pmd3(sub_args, ok_log):
         if r.returncode == 0:
             log(ok_log)
             return True, out or ok_log
-        if "No module named" in out or "usage:" in out.lower():
+        low = out.lower()
+        # A launcher with no pymobiledevice3, or Windows' "python" Store-alias stub, is "not found".
+        if ("no module named" in low or "usage:" in low
+                or "was not found" in low or "microsoft store" in low):
             last = PMD3_HELP
             continue
         last = out or f"exit {r.returncode}"
