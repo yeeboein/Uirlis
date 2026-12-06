@@ -68,6 +68,20 @@ pub fn lan_scan(prefix: &str, ports: Vec<u16>, ms: u64) -> Vec<(String, Vec<u16>
     res
 }
 
+/// Best-effort primary LAN IPv4 of this device. Opens a UDP socket "connected" to a
+/// public address (no packets are actually sent) and reads back the local address the
+/// OS picked — that is the interface with the default route, i.e. the real Wi-Fi IP,
+/// not a virtual adapter. Returns the dotted string, or None if it can't be determined.
+pub fn local_ip() -> Option<String> {
+    let sock = UdpSocket::bind("0.0.0.0:0").ok()?;
+    // 1.1.1.1 is just a routable target to select the outbound interface; nothing is sent.
+    sock.connect("1.1.1.1:80").ok()?;
+    match sock.local_addr().ok()?.ip() {
+        std::net::IpAddr::V4(v4) if !v4.is_loopback() && !v4.is_unspecified() => Some(v4.to_string()),
+        _ => None,
+    }
+}
+
 /// Sends a Wake-on-LAN magic packet to the local broadcast address.
 pub fn wake_on_lan(mac: &str) -> Result<(), String> {
     let hex: String = mac.chars().filter(|c| c.is_ascii_hexdigit()).collect();

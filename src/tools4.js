@@ -91,11 +91,27 @@ async function findReceiverOnCable(port, token) {
   const results = await Promise.all(hosts.map((hh) => pingHost(hh, port, token)));
   return results.find(Boolean) || null;
 }
+// Find the receiver automatically on the phone's own Wi-Fi: ask the OS for this device's
+// LAN IP, then probe every host on that /24 for one answering /ping on the given port.
+// Removes the "which PC address do I type" problem (and skips virtual adapters like VirtualBox).
+async function findReceiverOnWifi(port, token) {
+  if (!hasNative()) return null;
+  let ip = null; try { ip = await nat('local_ip'); } catch {}
+  if (!ip || !/^\d+\.\d+\.\d+\.\d+$/.test(ip)) return null;
+  const prefix = ip.replace(/\.\d+$/, '');
+  // Fast pass: find hosts with the port open on this subnet, then confirm each is a Uirlis receiver.
+  let hosts = [];
+  try { const open = await nat('lan_scan', { prefix, ports: [port], timeoutMs: 400 }); hosts = open.map(([h]) => h); } catch {}
+  if (!hosts.length) for (let i = 1; i <= 254; i++) hosts.push(prefix + '.' + i); // fallback: whole subnet
+  const results = await Promise.all(hosts.map((hh) => pingHost(hh, port, token)));
+  return results.find(Boolean) || null;
+}
 const rcvSetup = (v) => {
   const c = rcvCfg();
   const ip = h(`<input placeholder="PC address, e.g. 192.168.1.20" class="mono" autocapitalize="off" value="${esc(c.ip)}">`), tk = h(`<input placeholder="Token shown by the receiver" class="mono" autocapitalize="off" style="margin-top:8px" value="${esc(c.token)}">`), st = h('<div class="dim small" style="margin:8px 2px 14px">Not connected</div>');
+  const wifi = h(`<button class="btn sm" style="margin-top:8px">${ic('radar', 15)} Find PC on Wi-Fi</button>`);
   const t = h('<button class="btn alt sm" style="margin-top:8px">Test connection</button>'), usb = h(`<button class="btn alt sm" style="margin-top:8px">${ic('link', 15)} Find over USB cable</button>`), qr = h(`<button class="btn alt sm" style="margin-top:8px">${ic('nfc', 15)} Scan to pair</button>`);
-  const help = h(`<div style="margin-top:10px;display:none">${warnNote('Can\'t connect? 1) Phone and PC must be on the same Wi-Fi. 2) The first time, allow Uirlis to use the Local Network when iOS asks (Settings → Uirlis → Local Network if you missed it). 3) Keep the receiver running and let it through your firewall (it offers to open the port on Windows). 4) Over a USB cable instead, plug in, turn on Personal Hotspot, then tap Find over USB cable.')}</div>`);
+  const help = h(`<div style="margin-top:10px;display:none">${warnNote('Can\'t connect? 1) Phone and PC must be on the same Wi-Fi (not cellular). 2) The first time, allow Uirlis to use the Local Network when iOS asks (Settings → Uirlis → Local Network if you missed it). 3) The PC firewall must let the receiver through — on Windows, close the receiver and re-run it as administrator (right-click → Run as administrator) so it can open the port itself. 4) Enter your real Wi-Fi address; ignore virtual adapters like 192.168.56.x (VirtualBox). 5) Over a USB cable instead, plug in, turn on Personal Hotspot, then tap Find over USB cable.')}</div>`);
   const test = async () => { c.ip = ip.value.trim(); c.token = tk.value.trim(); save(); try { const r = await rcv('/ping'); st.textContent = `Connected to ${r.name} (${r.platform})`; st.style.color = 'var(--a1)'; help.style.display = 'none'; } catch (e) { st.textContent = 'Not connected: ' + e.message; st.style.color = ''; help.style.display = c.ip ? 'block' : 'none'; } };
   const applyPair = (text) => { let o = null; try { o = JSON.parse(text); } catch {} if (o && o.ip) { c.ip = o.ip; c.port = o.port || c.port; c.token = o.token || ''; ip.value = c.ip; tk.value = c.token; save(); test(); return true; } return false; };
   const scanPair = async () => {
@@ -133,8 +149,18 @@ const rcvSetup = (v) => {
     const found = await findReceiverOnCable(c.port, tk.value.trim() || c.token);
     if (found) { ip.value = found; await test(); } else { st.textContent = 'No receiver found over USB. Plug in, enable Personal Hotspot, and keep the receiver running.'; }
   };
-  t.onclick = test; usb.onclick = findUsb; qr.onclick = scanPair; ip.onchange = tk.onchange = test;
-  v.append(ip, tk, h('<div class="flex" style="flex-wrap:wrap;gap:8px"></div>')); v.lastChild.append(t, usb, qr); v.append(st, help);
+  const findWifi = async () => {
+    if (!hasNative()) return toast('Auto-find works in the installed app');
+    if (!tk.value.trim() && !c.token) { st.textContent = 'Enter the token the receiver shows first, then tap Find PC on Wi-Fi.'; return; }
+    st.textContent = 'Searching your Wi-Fi for the receiver…'; st.style.color = ''; wifi.disabled = true;
+    try {
+      const found = await findReceiverOnWifi(c.port, tk.value.trim() || c.token);
+      if (found) { ip.value = found; await test(); }
+      else { st.textContent = 'No receiver found on this Wi-Fi.'; help.style.display = 'block'; }
+    } finally { wifi.disabled = false; }
+  };
+  t.onclick = test; usb.onclick = findUsb; qr.onclick = scanPair; wifi.onclick = findWifi; ip.onchange = tk.onchange = test;
+  v.append(ip, tk, h('<div class="flex" style="flex-wrap:wrap;gap:8px"></div>')); v.lastChild.append(wifi, t, usb, qr); v.append(st, help);
   if (c.ip) test();
 };
 const rcvHelp = `<div style="margin-top:14px">${warnNote('Needs the free Uirlis Receiver running on your computer (Python, one file, included in the repo under companion/). It listens only on your own network and requires the token.')}</div>`;

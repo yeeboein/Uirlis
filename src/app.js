@@ -98,7 +98,7 @@ const COMPANION_URL = 'https://github.com/yeeboein/Uirlis/releases/latest';
 const openCompanionLink = () => { try { window.open(COMPANION_URL, '_blank'); } catch { location.href = COMPANION_URL; } };
 
 /* ---------- in-app updater ---------- */
-const APPVER = '0.1.3'; // kept in step with src-tauri/tauri.conf.json by the build
+const APPVER = '0.1.4'; // kept in step with src-tauri/tauri.conf.json by the build
 const GH_REPO = 'yeeboein/Uirlis';
 // AltStore / SideStore read a source JSON and then update sideloaded apps on their own.
 const ALT_SOURCE = `https://raw.githubusercontent.com/${GH_REPO}/main/altstore-source.json`;

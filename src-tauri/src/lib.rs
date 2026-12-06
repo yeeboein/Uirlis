@@ -24,6 +24,11 @@ async fn lan_scan(prefix: String, ports: Vec<u16>, timeout_ms: u64) -> Result<Ve
 }
 
 #[tauri::command]
+fn local_ip() -> Option<String> {
+    net::local_ip()
+}
+
+#[tauri::command]
 async fn wake_on_lan(mac: String) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || net::wake_on_lan(&mac)).await.map_err(|e| e.to_string())?
 }
@@ -98,7 +103,7 @@ fn usb_delete(app: tauri::AppHandle, name: String) -> Result<(), String> {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_uirlis_native::init())
-        .invoke_handler(tauri::generate_handler![app_info, http_request, port_scan, lan_scan, wake_on_lan, banner_grab, rcon, tcp_send, udp_send, usb_save, usb_list, usb_read, usb_delete])
+        .invoke_handler(tauri::generate_handler![app_info, http_request, port_scan, lan_scan, local_ip, wake_on_lan, banner_grab, rcon, tcp_send, udp_send, usb_save, usb_list, usb_read, usb_delete])
         .run(tauri::generate_context!())
         .expect("error while running Uirlis");
 }
