@@ -186,21 +186,24 @@ def _pmd3_bases():
     bundled but there is no external Python, so we re-invoke OURSELVES with the __pmd3__ sentinel
     (handled at the top of this file) to run the bundled pymobiledevice3 in our own interpreter.
     A plain '-m pymobiledevice3' on sys.executable would just re-run the receiver, so never do that."""
+    # Each base is (command_prefix, is_self): is_self marks the in-exe interpreter, where
+    # pymobiledevice3 is ALWAYS bundled, so any failure there is a real pmd3 error, never a
+    # "not installed" case -- we must report it verbatim instead of the generic help.
     bases = []
     if FROZEN:
-        bases.append([sys.executable, "__pmd3__"])   # run the bundled pymobiledevice3 inside this exe
-    bases.append(["pymobiledevice3"])
+        bases.append(([sys.executable, "__pmd3__"], True))  # bundled pymobiledevice3, same interpreter
+    bases.append((["pymobiledevice3"], False))
     for py in (["py", "-3"], ["python"], ["python3"]):
-        bases.append(py + ["-m", "pymobiledevice3"])
+        bases.append((py + ["-m", "pymobiledevice3"], False))
     if not FROZEN:
-        bases.append([sys.executable, "-m", "pymobiledevice3"])
+        bases.append(([sys.executable, "-m", "pymobiledevice3"], False))
     return bases
 
 
 def _run_pmd3(sub_args, ok_log):
     last = PMD3_HELP
     any_found = False
-    for base in _pmd3_bases():
+    for base, is_self in _pmd3_bases():
         cmd = base + sub_args
         try:
             r = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
@@ -211,12 +214,16 @@ def _run_pmd3(sub_args, ok_log):
             continue
         any_found = True
         out = (r.stdout + r.stderr).strip()
-        # A launcher that exists but has no pymobiledevice3 prints a ModuleNotFound / usage error.
         if r.returncode == 0:
             log(ok_log)
             return True, out or ok_log
+        # The in-exe interpreter always has pymobiledevice3, so a non-zero exit is a genuine
+        # pmd3 error (no device, no admin/tunnel, Developer Mode off, ...). Report it as-is.
+        if is_self:
+            return False, out or f"exit {r.returncode}"
         low = out.lower()
-        # A launcher with no pymobiledevice3, or Windows' "python" Store-alias stub, is "not found".
+        # An EXTERNAL launcher that exists but has no pymobiledevice3, or Windows' "python"
+        # Store-alias stub, prints a ModuleNotFound / usage error -- that one means "not found".
         if ("no module named" in low or "usage:" in low
                 or "was not found" in low or "microsoft store" in low):
             last = PMD3_HELP
